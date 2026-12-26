@@ -64,18 +64,22 @@ body.dark {
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.38;
+  font-size: 16px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
 .wrap {
+  width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding: 14px 12px 32px;
+  padding: 12px 10px 32px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -91,7 +95,7 @@ html, body {
 
 .hdr h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.3px;
 }
@@ -99,7 +103,7 @@ html, body {
 .hdr-acts {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .pill-btn {
@@ -107,9 +111,9 @@ html, body {
   background: var(--card);
   color: var(--text);
   border-radius: 999px;
-  padding: 7px 13px;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 8px 13px;
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: var(--shadow);
@@ -120,19 +124,19 @@ html, body {
 }
 
 .pill-btn.icon-only {
-  width: 34px;
-  height: 33px;
+  width: 36px;
+  height: 35px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
   background: var(--card);
   padding: 5px;
   border-radius: 15px;
@@ -141,12 +145,13 @@ html, body {
 }
 
 .tab {
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 8px 2px;
+  padding: 9px 2px;
   border-radius: 11px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
@@ -158,15 +163,17 @@ html, body {
 }
 
 .card {
+  width: 100%;
+  min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 14px;
+  padding: 14px 12px;
   box-shadow: var(--shadow);
 }
 
 .cal-card {
-  padding: 14px 10px;
+  padding: 14px 8px;
   overflow: hidden !important;
   touch-action: pan-y;
 }
@@ -177,16 +184,18 @@ html, body {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 12px;
+  padding: 0 2px;
 }
 
 .nav-arr {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -202,28 +211,34 @@ html, body {
   text-align: center;
   cursor: pointer;
   flex: 1;
+  min-width: 0;
 }
 
 .nav-title {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
 }
 
 .nav-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 2px;
 }
 
 .dow {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
   text-align: center;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 6px;
+}
+
+.dow > div {
+  min-width: 0;
 }
 
 .dow .wknd {
@@ -233,33 +248,41 @@ html, body {
 .cal-stage {
   position: relative;
   width: 100%;
+  max-width: 100%;
   overflow: hidden !important;
   border-radius: 12px;
   touch-action: pan-y;
 }
 
+/* Двухпанельная карусель */
 .cal-track {
   display: flex;
-  width: 300%;
+  width: 200%;
+  max-width: 200%;
   will-change: transform;
 }
 
 .cal-track > .grid {
-  flex: 0 0 33.333333%;
-  width: 33.333333%;
-  min-width: 33.333333%;
+  flex: 0 0 50%;
+  width: 50%;
+  max-width: 50%;
+  min-width: 0;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
 }
 
 .cell {
-  min-height: 62px;
-  border-radius: 11px;
-  padding: 5px 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  border-radius: 10px;
+  padding: 5px 1px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -271,6 +294,7 @@ html, body {
   background: var(--off-bg);
   color: var(--off-text);
   user-select: none;
+  overflow: hidden;
 }
 
 .cell.empty {
@@ -330,11 +354,12 @@ html, body {
 
 .c-top {
   width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px;
-  font-size: 12.5px;
+  padding: 0 3px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
 }
@@ -357,18 +382,23 @@ html, body {
 }
 
 .c-code {
-  font-size: 12px;
+  width: 100%;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
   line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 .c-lbl {
-  font-size: 9.5px;
+  width: 100%;
+  padding: 0 1px;
+  font-size: 10px;
   font-weight: 600;
-  opacity: 0.85;
+  opacity: 0.88;
   line-height: 1.05;
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -377,32 +407,37 @@ html, body {
 .cell.off .c-code {
   margin: auto 0;
   font-weight: 700;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .cell.all-cell {
-  min-height: 68px;
-  padding: 4px 2px;
+  min-height: 70px;
+  padding: 4px 1px;
   background: var(--bg);
   color: var(--text);
 }
 
 .all-list {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2.5px;
+  gap: 2px;
   margin-top: 2px;
 }
 
 .all-pill {
+  width: 100%;
+  min-width: 0;
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1.15;
-  padding: 2px 2px;
-  border-radius: 5px;
+  padding: 2px 1px;
+  border-radius: 4px;
   text-align: center;
-  letter-spacing: -0.1px;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .all-pill.day {
@@ -422,11 +457,11 @@ html, body {
 
 .vac-bar {
   margin-top: 10px;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 11px;
   background: var(--vac-bg);
   color: var(--vac-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -441,12 +476,12 @@ html, body {
 
 .sec-hdr h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
 }
 
 .norm-badge {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   background: var(--bg);
@@ -458,15 +493,16 @@ html, body {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .stat-box {
+  min-width: 0;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 13px;
-  padding: 10px 4px;
+  padding: 10px 3px;
   text-align: center;
 }
 
@@ -477,14 +513,14 @@ html, body {
 }
 
 .stat-val {
-  font-size: 16.5px;
+  font-size: 17px;
   font-weight: 800;
 }
 
 .stat-lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  opacity: 0.8;
+  opacity: 0.85;
   margin-top: 2px;
 }
 
@@ -512,12 +548,12 @@ html, body {
 }
 
 .swap-main {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
 .swap-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -532,37 +568,41 @@ html, body {
   border-radius: 11px;
   background: var(--accent-bg);
   color: var(--accent-text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .rest-warn {
   margin-top: 8px;
-  padding: 7px 9px;
+  padding: 8px 9px;
   border-radius: 9px;
   background: var(--sick-bg);
   color: var(--sick-text);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .act-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
   margin-bottom: 9px;
 }
 
 .act-btn {
+  min-width: 0;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
   border-radius: 11px;
   padding: 10px 2px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .act-btn.active {
@@ -580,7 +620,7 @@ html, body {
 }
 
 .sub-lbl {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
   margin-bottom: 7px;
@@ -595,16 +635,16 @@ html, body {
 .part-manual .num-inp {
   flex: 1;
   width: auto;
-  height: 40px;
-  font-size: 15px;
+  height: 42px;
+  font-size: 16px;
   text-align: left;
   padding: 0 12px;
 }
 
 .part-manual .mini-btn {
-  height: 40px;
+  height: 42px;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .range-card {
@@ -621,7 +661,7 @@ html, body {
 }
 
 .range-badge {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--accent-text);
 }
@@ -633,17 +673,18 @@ html, body {
 
 .swap-types {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
 .chip-btn {
+  min-width: 0;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
   border-radius: 9px;
-  padding: 8px 10px;
-  font-size: 12.5px;
+  padding: 9px 8px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -655,13 +696,13 @@ html, body {
 }
 
 .num-inp {
-  width: 64px;
+  width: 66px;
   padding: 7px 8px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   text-align: center;
 }
@@ -669,8 +710,8 @@ html, body {
 .mini-btn {
   border: none;
   border-radius: 9px;
-  padding: 7px 12px;
-  font-size: 12.5px;
+  padding: 8px 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -701,12 +742,12 @@ html, body {
 .note-inp {
   flex: 1;
   min-width: 0;
-  padding: 9px 11px;
+  padding: 10px 11px;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .reset-btn {
@@ -714,8 +755,8 @@ html, body {
   background: var(--bg);
   color: var(--muted);
   border-radius: 11px;
-  padding: 9px 13px;
-  font-size: 12.5px;
+  padding: 10px 13px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -727,9 +768,9 @@ html, body {
 }
 
 .roster-item {
-  padding: 9px 11px;
+  padding: 10px 11px;
   border-radius: 11px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   background: var(--off-bg);
   color: var(--off-text);
@@ -784,13 +825,13 @@ html, body {
 
 .modal h3 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
 }
 
 .modal-desc {
   margin: 0 0 13px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--muted);
   line-height: 1.45;
 }
@@ -800,12 +841,12 @@ html, body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 11px;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .ym-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   margin-bottom: 13px;
 }
@@ -816,7 +857,7 @@ html, body {
   color: var(--text);
   border-radius: 11px;
   padding: 10px 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -829,7 +870,7 @@ html, body {
 
 .mb-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 13px;
 }
@@ -840,7 +881,7 @@ html, body {
   color: var(--text);
   border-radius: 12px;
   padding: 12px 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -854,7 +895,7 @@ html, body {
 .wn-list {
   margin: 0 0 15px;
   padding-left: 18px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.48;
   color: var(--text);
 }
@@ -869,8 +910,8 @@ html, body {
   background: var(--bg);
   color: var(--text);
   border-radius: 13px;
-  padding: 11px;
-  font-size: 13.5px;
+  padding: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
