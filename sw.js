@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grafik-5b-v4.4';
+const CACHE_NAME = 'grafik-5b-v4.5';
 const ASSETS = [
   './',
   './index.html',
