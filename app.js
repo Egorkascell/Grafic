@@ -1,21 +1,22 @@
-let curB = String(myB);
+let curB = '2';
 try {
   const savedB = localStorage.getItem('sc_b');
   if (savedB && ['1','2','3','4','5','all'].includes(savedB)) curB = savedB;
-} catch(e) {}
+  else curB = String(myB);
+} catch(e) { curB = String(myB); }
 
-const nowD = new Date();
-let vY = nowD.getFullYear(), vM = nowD.getMonth(), selD = new Date(vY, vM, nowD.getDate());
+let vY = 2026, vM = 11, selD = new Date(2026, 11, 26);
 try {
   const sy = parseInt(localStorage.getItem('sc_vy'), 10);
   const sm = parseInt(localStorage.getItem('sc_vm'), 10);
   if (!isNaN(sy) && sy >= 2020 && sy <= 2040 && !isNaN(sm) && sm >= 0 && sm <= 11) {
     vY = sy; vM = sm;
-    selD = (nowD.getFullYear() === vY && nowD.getMonth() === vM)
-      ? new Date(vY, vM, nowD.getDate())
-      : new Date(vY, vM, 1);
+    selD = new Date(vY, vM, 1);
   }
 } catch(e) {}
+
+const nowD = new Date();
+if (nowD.getFullYear() === vY && nowD.getMonth() === vM) selD = new Date(vY, vM, nowD.getDate());
 
 let rngStart = null;
 let isAnim = false;
@@ -32,12 +33,6 @@ function saveNav() {
 function getBNum() {
   const n = parseInt(curB, 10);
   return isNaN(n) ? null : n;
-}
-
-function isPastDate(y, m, d) {
-  const tSel = Date.UTC(y, m, d);
-  const tNow = Date.UTC(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
-  return tSel < tNow;
 }
 
 function renderTabs() {
@@ -178,13 +173,20 @@ function renderMarks() {
   const mCard = document.getElementById('markCard');
   const sCard = document.getElementById('swapCard');
   const bNum = getBNum();
-  if (!bNum || !selD || bNum !== myB) {
+  if (!bNum || !selD) {
     if (mCard) mCard.style.display = 'none';
     if (sCard) sCard.style.display = 'none';
     return;
   }
 
   const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  const isMy = (bNum === myB);
+  if (!isMy) {
+    if (mCard) mCard.style.display = 'none';
+    if (sCard) sCard.style.display = 'none';
+    return;
+  }
+
   if (mCard) mCard.style.display = '';
 
   const s = effShift(bNum, y, m, d);
@@ -201,9 +203,8 @@ function renderMarks() {
   if (pBanner) {
     pBanner.className = 'pair-ban' + (isPair ? ' open' : '');
     if (isPair) {
-      const p = mk.pair;
       const pt = document.getElementById('pairText');
-      if (pt) pt.textContent = `Связанная подмена с Бр.${p.b} (${p.d} ${MONTHS_G[p.m]})`;
+      if (pt) pt.textContent = `Связанная подмена (${mk.pair.d} ${MONTHS_G[mk.pair.m]})`;
     }
   }
 
@@ -237,13 +238,14 @@ function renderMarks() {
     if (document.activeElement !== noteInp) noteInp.value = mk.note || '';
   }
 
-  // Подбор подмен: скрываем для прошедших дат, показываем только для сегодняшних и будущих
-  if (isPastDate(y, m, d)) {
+  const todayUtc = Date.UTC(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+  const targetUtc = Date.UTC(y, m, d);
+  if (targetUtc < todayUtc) {
     if (sCard) sCard.style.display = 'none';
     return;
   }
-
   if (sCard) sCard.style.display = '';
+
   const stTitle = document.getElementById('swapTitle');
   if (stTitle) stTitle.className = 'sec-h';
 
@@ -255,9 +257,9 @@ function renderMarks() {
     } else {
       const opts = findSwaps(bNum, y, m, d);
       if (!opts.length) {
-        swList.innerHTML = (s.h === 0) ? 'В этот день у вас нет рабочей смены.' : 'Подходящих актуальных дней для обмена в этом месяце не найдено.';
+        swList.innerHTML = (s.h === 0) ? 'В этот день у вас нет рабочей смены.' : 'Подходящих дней для обмена в этом месяце не найдено.';
       } else {
-        swList.innerHTML = '<div class="sw-list">' + opts.map(o => `<div class="sw-item">
+        swList.innerHTML = '<div class="sw-list" style="max-height:240px;overflow-y:auto">' + opts.map(o => `<div class="sw-item">
           <div><div style="font-weight:800;font-size:12.5px">Бригада ${o.ob} · отработка ${o.od} ${MONTHS_G[m]}</div><div style="font-size:11px;color:var(--muted)">Вы в ${o.oShift.code} (${o.oShift.lbl}), коллега закроет ${s.code}</div></div>
           <button class="sw-btn" data-ob="${o.ob}" data-od="${o.od}">Выбрать</button>
         </div>`).join('') + '</div>';
@@ -332,6 +334,7 @@ document.getElementById('bTabs').onclick = e => {
 const mbModal = document.getElementById('myBrigModal');
 document.getElementById('bMyBrig').onclick = () => {
   document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
+    btn.classList.add('mo-cell');
     btn.classList.toggle('act', parseInt(btn.dataset.mb, 10) === myB);
   });
   mbModal.classList.add('open');
@@ -363,7 +366,7 @@ try {
   if (localStorage.getItem('sc_dark') === '1') applyTheme(true);
 } catch(e) {}
 thBtn.onclick = () => {
-  const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+  const dark = !document.documentElement.getAttribute('data-theme') !== 'dark';
   applyTheme(dark);
   try { localStorage.setItem('sc_dark', dark ? '1' : '0'); } catch(e) {}
 };
@@ -601,7 +604,7 @@ try {
   }
 } catch(e) {}
 
-// Установка PWA и SW
+// Установка PWA и умное автообновление
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
@@ -619,7 +622,16 @@ if (bi) {
   };
 }
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(reg => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
 }
 
 refreshUI();

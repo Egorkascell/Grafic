@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grafik-5b-v4.5';
+const CACHE_NAME = 'grafik-5b-v4.6';
 const ASSETS = [
   './',
   './index.html',
@@ -29,17 +29,34 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const networked = fetch(event.request)
+    new Promise(resolve => {
+      let settled = false;
+      const done = res => {
+        if (!settled && res) {
+          settled = true;
+          resolve(res);
+        }
+      };
+
+      const timer = setTimeout(() => {
+        caches.match(event.request).then(cached => {
+          if (cached) done(cached);
+        });
+      }, 1200);
+
+      fetch(event.request)
         .then(response => {
+          clearTimeout(timer);
           if (response && response.status === 200 && response.type === 'basic') {
             const copy = response.clone();
             caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           }
-          return response;
+          done(response);
         })
-        .catch(() => cached);
-      return cached || networked;
+        .catch(() => {
+          clearTimeout(timer);
+          caches.match(event.request).then(cached => done(cached));
+        });
     })
   );
 });
