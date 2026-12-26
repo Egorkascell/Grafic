@@ -1,770 +1,869 @@
-(function() {
+'use strict';
+
+(() => {
+  const APP_VER = '5.3';
+
   const now = new Date();
-  let viewY = now.getFullYear();
-  let viewM = now.getMonth();
-  let selY = viewY;
-  let selM = viewM;
-  let selD = now.getDate();
-  let activeTab = String(myB);
-  let rangeMode = false;
-  let rangeStart = null;
-  let manualSwapOpen = false;
+  const state = {
+    viewB: myB,
+    y: now.getFullYear(),
+    m: now.getMonth(),
+    sel: { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() },
+    ymYear: now.getFullYear(),
+    rangeStart: null,
+    activePanel: null,
+    isAnimating: false
+  };
+
   let deferredPrompt = null;
-  let isAnimating = false;
 
   const $ = (id) => document.getElementById(id);
 
+  function addMonths(y, m, delta) {
+    const dt = new Date(y, m + delta, 1);
+    return { y: dt.getFullYear(), m: dt.getMonth() };
+  }
+
+  function isSameDate(a, b) {
+    return a && b && a.y === b.y && a.m === b.m && a.d === b.d;
+  }
+
   function initTheme() {
-    const saved = localStorage.getItem('sc_theme') || 'light';
-    document.body.classList.toggle('dark', saved === 'dark');
+    let dark = false;
+    try {
+      const saved = localStorage.getItem('sc_theme');
+      if (saved === 'dark') dark = true;
+      else if (saved === 'light') dark = false;
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) dark = true;
+    } catch (e) {}
+    applyTheme(dark);
+  }
+
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
     const meta = $('metaTheme');
-    if (meta) meta.content = saved === 'dark' ? '#0f1419' : '#f4f6f8';
+    if (meta) meta.setAttribute('content', dark ? '#0f1419' : '#f4f6f8');
     const btn = $('themeBtn');
-    if (btn) btn.textContent = saved === 'dark' ? '☀' : '☾';
+    if (btn) btn.textContent = dark ? '☀' : '☾';
+    try { localStorage.setItem('sc_theme', dark ? 'dark' : 'light'); } catch (e) {}
   }
 
-  function closeAllModals() {
-    document.querySelectorAll('.modal-bg').forEach(el => { el.hidden = true; });
-  }
-
-  function openModal(id) {
-    closeAllModals();
-    const el = $(id);
-    if (el) el.hidden = false;
-  }
-
-  function updateMyBrigadeBtn() {
-    const btn = $('myBBtn');
-    if (btn) btn.textContent = `Моя: Бр. ${myB} ▾`;
-  }
-
-  function buildMonthGrid(y, m) {
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-
-    const firstDow = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
-    const daysInM = new Date(y, m + 1, 0).getDate();
-
-    for (let i = 0; i < firstDow; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'cell empty';
-      grid.appendChild(empty);
-    }
-
-    const isTodayM = (y === now.getFullYear() && m === now.getMonth());
-
-    for (let d = 1; d <= daysInM; d++) {
-      const dow = (firstDow + d - 1) % 7;
-      const isWknd = dow === 5 || dow === 6;
-      const cell = document.createElement('div');
-      cell.className = 'cell';
-      if (isTodayM && d === now.getDate()) cell.classList.add('today');
-      if (y === selY && m === selM && d === selD) cell.classList.add('sel');
-
-      const hol = getHoliday(y, m, d);
-      const mk = marks[dStr(y, m, d)];
-      const hasNote = Boolean(mk && mk.note);
-      if (mk && mk.st === 'swap') cell.classList.add('swapped');
-
-      const top = document.createElement('div');
-      top.className = 'c-top';
-      top.innerHTML = `<span class="c-num${isWknd ? ' wknd' : ''}">${d}</span><span>${hol ? '<span class="c-hol">★</span>' : ''}${hasNote ? '<span class="c-note-dot"></span>' : ''}</span>`;
-      cell.appendChild(top);
-
-      if (activeTab === 'all') {
-        cell.classList.add('all-cell');
-        const list = document.createElement('div');
-        list.className = 'all-list';
-        for (let b = 1; b <= 5; b++) {
-          const bs = baseShift(b, y, m, d);
-          if (bs.h > 0) {
-            const startH = bs.code.slice(0, 2);
-            const pill = document.createElement('div');
-            pill.className = `all-pill ${bs.t}`;
-            pill.textContent = `Б${b} ${startH}`;
-            list.appendChild(pill);
-          }
-        }
-        cell.appendChild(list);
-      } else {
-        const bId = parseInt(activeTab, 10) || myB;
-        const s = effShift(bId, y, m, d);
-        cell.classList.add(s.t);
-        const codeEl = document.createElement('div');
-        codeEl.className = 'c-code';
-        codeEl.textContent = s.code;
-        cell.appendChild(codeEl);
-
-        if (s.t !== 'off' || s.cust) {
-          const lblEl = document.createElement('div');
-          lblEl.className = 'c-lbl';
-          lblEl.textContent = s.lbl;
-          cell.appendChild(lblEl);
-        }
-      }
-
-      cell.addEventListener('click', () => {
-        if (isAnimating) return;
-        onDayClick(d);
-      });
-      grid.appendChild(cell);
-    }
-
-    return grid;
-  }
-
-  function renderCalendar() {
-    updateMyBrigadeBtn();
-    document.querySelectorAll('#bTabs .tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.b === activeTab);
-    });
-
-    const moTitle = $('monthTitle');
-    if (moTitle) moTitle.textContent = `${MONTHS[viewM]} ${viewY} ▾`;
-
-    const vacText = getVacCountdown();
-    const vacEl = $('vacBar');
-    if (vacEl) {
-      if (vacText) {
-        vacEl.textContent = vacText;
-        vacEl.hidden = false;
-      } else {
-        vacEl.hidden = true;
-      }
-    }
-
+  function initCarousel() {
     const stage = $('calStage');
-    if (stage) {
-      stage.innerHTML = '';
-      const grid = buildMonthGrid(viewY, viewM);
-      grid.id = 'calGrid';
-      stage.appendChild(grid);
-    }
-
-    renderStats();
-    renderDayPanel();
-  }
-
-  function getAdjacentMonth(y, m, dir) {
-    let nm = m + dir;
-    let ny = y;
-    if (nm < 0) { nm = 11; ny--; }
-    if (nm > 11) { nm = 0; ny++; }
-    return {y: ny, m: nm};
-  }
-
-  function slideToMonth(dir, startOffsetPx = 0) {
-    if (isAnimating) return;
-    const stage = $('calStage');
-    const curGrid = stage ? stage.querySelector('.grid') : null;
-    if (!stage || !curGrid) {
-      const next = getAdjacentMonth(viewY, viewM, dir);
-      viewY = next.y;
-      viewM = next.m;
-      renderCalendar();
-      return;
-    }
-
-    isAnimating = true;
-    const next = getAdjacentMonth(viewY, viewM, dir);
-    const nextGrid = buildMonthGrid(next.y, next.m);
-    const stageW = stage.offsetWidth || 340;
-    const gap = 12;
+    const initialGrid = $('calGrid');
+    if (!stage) return;
 
     const track = document.createElement('div');
     track.className = 'cal-track';
+    track.id = 'calTrack';
 
-    if (dir > 0) {
-      track.appendChild(curGrid);
-      track.appendChild(nextGrid);
-      track.style.transition = 'none';
-      track.style.transform = `translate3d(${startOffsetPx}px, 0, 0)`;
-    } else {
-      track.appendChild(nextGrid);
-      track.appendChild(curGrid);
-      const baseShiftPx = -(stageW + gap);
-      track.style.transition = 'none';
-      track.style.transform = `translate3d(${baseShiftPx + startOffsetPx}px, 0, 0)`;
-    }
+    const gPrev = document.createElement('div');
+    gPrev.className = 'grid';
+    gPrev.id = 'calGridPrev';
+
+    const gCurr = initialGrid || document.createElement('div');
+    gCurr.className = 'grid';
+    gCurr.id = 'calGrid';
+
+    const gNext = document.createElement('div');
+    gNext.className = 'grid';
+    gNext.id = 'calGridNext';
 
     stage.innerHTML = '';
+    track.appendChild(gPrev);
+    track.appendChild(gCurr);
+    track.appendChild(gNext);
     stage.appendChild(track);
-    void track.offsetWidth;
 
-    const targetX = dir > 0 ? -(stageW + gap) : 0;
-    track.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
-    track.style.transform = `translate3d(${targetX}px, 0, 0)`;
+    track.style.transform = 'translate3d(-33.333333%, 0, 0)';
+    bindSwipe(stage, track);
+  }
 
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      viewY = next.y;
-      viewM = next.m;
-      nextGrid.id = 'calGrid';
-      stage.innerHTML = '';
-      stage.appendChild(nextGrid);
-      isAnimating = false;
-      renderCalendar();
+  function bindSwipe(stage, track) {
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let tracking = false;
+    let locked = null;
+
+    stage.addEventListener('touchstart', (e) => {
+      if (state.isAnimating || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      tracking = true;
+      locked = null;
+      track.style.transition = 'none';
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', (e) => {
+      if (!tracking || state.isAnimating || e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      const diffX = curX - startX;
+      const diffY = curY - startY;
+
+      if (locked === null) {
+        if (Math.abs(diffX) < 8 && Math.abs(diffY) < 8) return;
+        locked = Math.abs(diffX) > Math.abs(diffY) ? 'x' : 'y';
+      }
+      if (locked !== 'x') return;
+
+      if (e.cancelable) e.preventDefault();
+      dx = diffX;
+      const w = stage.clientWidth || 1;
+      const pct = -33.333333 + (dx / w) * 33.333333;
+      track.style.transform = `translate3d(${pct}%, 0, 0)`;
+    }, { passive: false });
+
+    const finishTouch = () => {
+      if (!tracking) return;
+      tracking = false;
+      if (locked !== 'x') return;
+
+      const w = stage.clientWidth || 300;
+      const threshold = Math.min(68, w * 0.18);
+      if (dx <= -threshold) {
+        slideMonth(1);
+      } else if (dx >= threshold) {
+        slideMonth(-1);
+      } else {
+        track.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transform = 'translate3d(-33.333333%, 0, 0)';
+      }
+      dx = 0;
+      locked = null;
     };
 
-    track.addEventListener('transitionend', finish, {once: true});
-    setTimeout(finish, 320);
+    stage.addEventListener('touchend', finishTouch, { passive: true });
+    stage.addEventListener('touchcancel', finishTouch, { passive: true });
+  }
+
+  function slideMonth(delta) {
+    const track = $('calTrack');
+    if (!track) {
+      stepMonth(delta);
+      return;
+    }
+    if (state.isAnimating) return;
+    state.isAnimating = true;
+
+    const targetPct = delta > 0 ? -66.666667 : 0;
+    track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+    track.style.transform = `translate3d(${targetPct}%, 0, 0)`;
+
+    let finished = false;
+    const onDone = () => {
+      if (finished) return;
+      finished = true;
+      track.removeEventListener('transitionend', onDone);
+      stepMonth(delta);
+      track.style.transition = 'none';
+      track.style.transform = 'translate3d(-33.333333%, 0, 0)';
+      void track.offsetWidth;
+      state.isAnimating = false;
+    };
+
+    track.addEventListener('transitionend', onDone);
+    setTimeout(onDone, 280);
+  }
+
+  function stepMonth(delta) {
+    const next = addMonths(state.y, state.m, delta);
+    state.y = next.y;
+    state.m = next.m;
+    const maxD = new Date(state.y, state.m + 1, 0).getDate();
+    state.sel = { y: state.y, m: state.m, d: Math.min(state.sel.d, maxD) };
+    renderAll();
+  }
+
+  function buildMonthGrid(gridEl, y, m) {
+    if (!gridEl) return;
+    gridEl.innerHTML = '';
+
+    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+    const daysInM = new Date(y, m + 1, 0).getDate();
+    const tNow = new Date();
+    const todayObj = { y: tNow.getFullYear(), m: tNow.getMonth(), d: tNow.getDate() };
+
+    for (let i = 0; i < firstDow; i++) {
+      const emp = document.createElement('div');
+      emp.className = 'cell empty';
+      gridEl.appendChild(emp);
+    }
+
+    for (let d = 1; d <= daysInM; d++) {
+      const cell = document.createElement('div');
+      const dow = (firstDow + d - 1) % 7;
+      const isWknd = dow === 5 || dow === 6;
+      const hol = getHoliday(y, m, d);
+      const isToday = todayObj.y === y && todayObj.m === m && todayObj.d === d;
+      const isSel = state.sel.y === y && state.sel.m === m && state.sel.d === d;
+      const ds = dStr(y, m, d);
+      const mk = marks[ds];
+
+      if (state.viewB === 'all') {
+        cell.className = 'cell all-cell';
+        if (isToday) cell.classList.add('today');
+        if (isSel) cell.classList.add('sel');
+        if (hol) cell.title = hol;
+
+        const top = document.createElement('div');
+        top.className = 'c-top';
+
+        const num = document.createElement('span');
+        num.className = 'c-num' + (isWknd ? ' wknd' : '');
+        num.textContent = String(d);
+        top.appendChild(num);
+
+        if (hol) {
+          const hs = document.createElement('span');
+          hs.className = 'c-hol';
+          hs.textContent = '★';
+          top.appendChild(hs);
+        } else if (mk && mk.note) {
+          const nd = document.createElement('span');
+          nd.className = 'c-note-dot';
+          top.appendChild(nd);
+        }
+
+        cell.appendChild(top);
+
+        const list = document.createElement('div');
+        list.className = 'all-list';
+        const order = [
+          { t: 'day', tag: 'Д' },
+          { t: 'eve', tag: 'В' },
+          { t: 'night', tag: 'Н' }
+        ];
+        order.forEach(({ t, tag }) => {
+          const found = [];
+          for (let b = 1; b <= 5; b++) {
+            if (baseShift(b, y, m, d).t === t) found.push(b);
+          }
+          if (found.length) {
+            const pill = document.createElement('div');
+            pill.className = `all-pill ${t}`;
+            pill.textContent = `${tag}: ${found.join(',')}`;
+            list.appendChild(pill);
+          }
+        });
+        cell.appendChild(list);
+      } else {
+        const bId = Number(state.viewB);
+        const sh = effShift(bId, y, m, d);
+        cell.className = `cell ${sh.t}`;
+        if (isToday) cell.classList.add('today');
+        if (isSel) cell.classList.add('sel');
+        if (sh.cust && sh.mk && sh.mk.st === 'swap') cell.classList.add('swapped');
+        cell.title = hol ? `${hol} · ${sh.full}` : sh.full;
+
+        const top = document.createElement('div');
+        top.className = 'c-top';
+
+        const num = document.createElement('span');
+        num.className = 'c-num' + (isWknd ? ' wknd' : '');
+        num.textContent = String(d);
+        top.appendChild(num);
+
+        if (hol) {
+          const hs = document.createElement('span');
+          hs.className = 'c-hol';
+          hs.textContent = '★';
+          top.appendChild(hs);
+        } else if (bId === myB && mk && mk.note) {
+          const nd = document.createElement('span');
+          nd.className = 'c-note-dot';
+          top.appendChild(nd);
+        }
+
+        cell.appendChild(top);
+
+        const code = document.createElement('div');
+        code.className = 'c-code';
+        code.textContent = sh.code;
+        cell.appendChild(code);
+
+        if (sh.lbl) {
+          const lbl = document.createElement('div');
+          lbl.className = 'c-lbl';
+          lbl.textContent = sh.lbl;
+          cell.appendChild(lbl);
+        }
+      }
+
+      cell.addEventListener('click', () => handleDayClick(y, m, d));
+      gridEl.appendChild(cell);
+    }
+  }
+
+  function handleDayClick(y, m, d) {
+    if (state.rangeStart) {
+      const startUtc = Date.UTC(state.rangeStart.y, state.rangeStart.m, state.rangeStart.d);
+      const endUtc = Date.UTC(y, m, d);
+      const minUtc = Math.min(startUtc, endUtc);
+      const maxUtc = Math.max(startUtc, endUtc);
+      const sDt = new Date(minUtc);
+      const eDt = new Date(maxUtc);
+      state.rangeStart = {
+        y: sDt.getUTCFullYear(),
+        m: sDt.getUTCMonth(),
+        d: sDt.getUTCDate(),
+        endY: eDt.getUTCFullYear(),
+        endM: eDt.getUTCMonth(),
+        endD: eDt.getUTCDate()
+      };
+      state.sel = { y, m, d };
+      renderAll();
+      return;
+    }
+
+    state.sel = { y, m, d };
+    if (y !== state.y || m !== state.m) {
+      state.y = y;
+      state.m = m;
+    }
+    renderAll();
+  }
+
+  function renderCalendars() {
+    $('monthTitle').textContent = `${MONTHS[state.m]} ${state.y} ▾`;
+    const prev = addMonths(state.y, state.m, -1);
+    const next = addMonths(state.y, state.m, 1);
+
+    buildMonthGrid($('calGridPrev'), prev.y, prev.m);
+    buildMonthGrid($('calGrid'), state.y, state.m);
+    buildMonthGrid($('calGridNext'), next.y, next.m);
+
+    const vacTxt = getVacCountdown();
+    const vacBar = $('vacBar');
+    if (vacTxt) {
+      vacBar.textContent = vacTxt;
+      vacBar.hidden = false;
+    } else {
+      vacBar.hidden = true;
+    }
+  }
+
+  function renderTabs() {
+    $('myBBtn').textContent = `Моя: Бр. ${myB} ▾`;
+    document.querySelectorAll('#bTabs .tab').forEach((btn) => {
+      const bVal = btn.dataset.b;
+      btn.classList.toggle('active', String(state.viewB) === bVal);
+    });
+    document.querySelectorAll('#mbGrid .mb-opt').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.mb) === myB);
+    });
+  }
+
+  function fmtHours(val) {
+    const rounded = Math.round(val * 10) / 10;
+    return Number.isInteger(rounded) ? `${rounded} ч` : `${rounded.toFixed(1)} ч`;
   }
 
   function renderStats() {
-    const bId = activeTab === 'all' ? myB : (parseInt(activeTab, 10) || myB);
-    const hdr = $('statsTitle');
-    if (hdr) hdr.textContent = `Итоги: ${MONTHS_L[viewM]} ${viewY} (Бр. ${bId})`;
+    const bId = state.viewB === 'all' ? myB : Number(state.viewB);
+    $('statsTitle').textContent = `Итоги за ${MONTHS_L[state.m]} (Бр. ${bId})`;
 
-    const daysInM = new Date(viewY, viewM + 1, 0).getDate();
-    let shifts = 0, hours = 0, nightH = 0, offDays = 0;
+    const daysInM = new Date(state.y, state.m + 1, 0).getDate();
+    let shifts = 0;
+    let hours = 0;
+    let night = 0;
+    let off = 0;
 
     for (let d = 1; d <= daysInM; d++) {
-      const s = effShift(bId, viewY, viewM, d);
-      if (s.h > 0) {
-        shifts++;
-        hours += s.h;
-        nightH += s.nh;
+      const sh = effShift(bId, state.y, state.m, d);
+      if (sh.h > 0) {
+        shifts += 1;
+        hours += sh.h;
+        night += sh.nh;
       } else {
-        offDays++;
+        off += 1;
       }
     }
 
-    hours = Math.round(hours * 10) / 10;
-    nightH = Math.round(nightH * 10) / 10;
-    const norm = getMonthNorm35(viewY, viewM);
+    const norm = getMonthNorm35(state.y, state.m);
     const diff = Math.round((hours - norm) * 10) / 10;
-    const diffStr = diff > 0 ? `+${diff} ч` : `${diff} ч`;
+    const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
 
-    if ($('normBadge')) $('normBadge').textContent = `Норма: ${norm} ч (${diffStr})`;
-    if ($('stShifts')) $('stShifts').textContent = String(shifts);
-    if ($('stHours')) $('stHours').textContent = `${hours} ч`;
-    if ($('stNight')) $('stNight').textContent = `${nightH} ч`;
-    if ($('stOff')) $('stOff').textContent = String(offDays);
+    $('normBadge').textContent = `Норма: ${norm} ч (${diffSign} ч)`;
+    $('stShifts').textContent = String(shifts);
+    $('stHours').textContent = fmtHours(hours);
+    $('stNight').textContent = fmtHours(night);
+    $('stOff').textContent = String(off);
   }
 
-  function renderDayPanel() {
-    const k = dStr(selY, selM, selD);
-    const mk = marks[k] || {};
-    const myS = effShift(myB, selY, selM, selD);
-    const hol = getHoliday(selY, selM, selD);
-
-    const dayTitle = $('markTitle');
-    if (dayTitle) {
-      dayTitle.textContent = `Отметка: ${selD} ${MONTHS_G[selM]} ${selY} (Бригада ${myB})${hol ? ' · ' + hol : ''}`;
+  function renderSwaps() {
+    const card = $('swapCard');
+    const list = $('swapList');
+    if (state.viewB === 'all' || Number(state.viewB) !== myB) {
+      card.hidden = true;
+      return;
     }
 
-    const swapCard = $('swapCard');
-    const swapList = $('swapList');
-    if (swapCard && swapList) {
-      const swaps = findSwaps(myB, selY, selM, selD);
-      if (swaps.length > 0) {
-        swapCard.hidden = false;
-        swapList.innerHTML = '';
-        swaps.forEach(item => {
-          const row = document.createElement('div');
-          row.className = 'swap-item';
-          row.innerHTML = `
-            <div class="swap-info">
-              <div class="swap-main">Бригада ${item.ob} · отработка ${item.od} ${MONTHS_G[selM]}</div>
-              <div class="swap-sub">Вы в ${item.oShift.code} (${item.oShift.lbl}), коллега закроет ${myS.code}</div>
-            </div>
-            <button type="button" class="mini-btn primary">Выбрать</button>
-          `;
-          row.querySelector('button').addEventListener('click', () => {
-            applyPair(selY, selM, selD, item.ob, item.od);
-            renderCalendar();
-          });
-          swapList.appendChild(row);
-        });
-      } else {
-        swapCard.hidden = true;
-      }
+    const { y, m, d } = state.sel;
+    const cands = findSwaps(myB, y, m, d);
+    if (!cands.length) {
+      card.hidden = true;
+      return;
     }
+
+    card.hidden = false;
+    list.innerHTML = '';
+    const mySh = effShift(myB, y, m, d);
+
+    cands.slice(0, 12).forEach((c) => {
+      const item = document.createElement('div');
+      item.className = 'swap-item';
+
+      const info = document.createElement('div');
+      info.className = 'swap-info';
+
+      const main = document.createElement('div');
+      main.className = 'swap-main';
+      main.textContent = `Бригада ${c.ob} · отработать ${fmtShort(y, m, c.od)} (${c.oShift.code})`;
+
+      const sub = document.createElement('div');
+      sub.className = 'swap-sub';
+      sub.textContent = `Коллега выйдет за вас ${fmtShort(y, m, d)} (${mySh.code})`;
+
+      info.appendChild(main);
+      info.appendChild(sub);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mini-btn primary';
+      btn.textContent = 'Выбрать';
+      btn.addEventListener('click', () => {
+        applyPair(y, m, d, c.ob, c.od);
+        state.activePanel = null;
+        renderAll();
+      });
+
+      item.appendChild(info);
+      item.appendChild(btn);
+      list.appendChild(item);
+    });
+  }
+
+  function renderMarkPanel() {
+    const card = $('markCard');
+    if (state.viewB === 'all' || Number(state.viewB) !== myB) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+
+    const { y, m, d } = state.sel;
+    const ds = dStr(y, m, d);
+    const mk = marks[ds] || null;
+    const base = baseShift(myB, y, m, d);
+
+    $('markTitle').textContent = `Отметка на ${d} ${MONTHS_G[m]}`;
 
     const pairBanner = $('pairBanner');
-    if (pairBanner) {
-      if (mk.pair) {
-        pairBanner.hidden = false;
-        const pTxt = $('pairText');
-        if (pTxt) pTxt.textContent = `Связанная подмена с Бр. ${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})`;
-      } else {
-        pairBanner.hidden = true;
-      }
+    if (mk && mk.pair) {
+      pairBanner.hidden = false;
+      const pDate = fmtShort(mk.pair.y, mk.pair.m, mk.pair.d);
+      $('pairText').textContent = mk.sw === 'off'
+        ? `Отгул · за вас Бр. ${mk.pair.b} (отработка ${pDate})`
+        : `Отработка за Бр. ${mk.pair.b} (ваш отгул ${pDate})`;
+    } else {
+      pairBanner.hidden = true;
     }
 
-    document.querySelectorAll('#markCard .act-btn').forEach(btn => {
+    const isRangeMode = Boolean(state.rangeStart);
+    document.querySelectorAll('#markCard .act-btn').forEach((btn) => {
       const act = btn.dataset.act;
-      const isAct = (act === 'range' && rangeMode) ||
-                    (act === 'swap' && (mk.st === 'swap' || manualSwapOpen)) ||
-                    (mk.st === act);
-      btn.classList.toggle('active', isAct);
+      let active = false;
+      if (act === 'range') active = isRangeMode;
+      else if (!isRangeMode) {
+        if (state.activePanel === act) active = true;
+        else if (mk && mk.st === act) active = true;
+      }
+      btn.classList.toggle('active', active);
     });
 
-    const rangePanel = $('rangePanel');
-    const rangeBadge = $('rangeBadge');
-    const rangeHint = $('rangeHint');
-    if (rangePanel) {
-      rangePanel.hidden = !rangeMode;
-      if (rangeMode && rangeStart) {
-        if (rangeBadge) {
-          rangeBadge.textContent = `Начало: ${fmtShort(rangeStart.y, rangeStart.m, rangeStart.d)} → Конец: ${fmtShort(selY, selM, selD)}`;
-        }
-        if (rangeHint) {
-          rangeHint.textContent = 'Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»';
-        }
-      }
-    }
-
     const partPanel = $('partPanel');
-    if (partPanel) {
-      partPanel.hidden = mk.st !== 'part';
-      if (mk.st === 'part' && $('partInput') && document.activeElement !== $('partInput')) {
-        $('partInput').value = mk.h !== undefined ? mk.h : '';
+    const rangePanel = $('rangePanel');
+    const swapPickPanel = $('swapPickPanel');
+
+    partPanel.hidden = isRangeMode || state.activePanel !== 'part';
+    rangePanel.hidden = !isRangeMode;
+    swapPickPanel.hidden = isRangeMode || state.activePanel !== 'swap';
+
+    if (!partPanel.hidden) {
+      const inp = $('partInput');
+      if (document.activeElement !== inp) {
+        inp.value = (mk && mk.st === 'part') ? String(mk.h) : '';
       }
     }
 
-    const manualPanel = $('swapPickPanel');
-    const restWarn = $('restWarn');
-    if (manualPanel) {
-      manualPanel.hidden = !manualSwapOpen;
-      if (manualSwapOpen && restWarn) {
-        const showWarn = mk.st === 'swap' && mk.sw && mk.sw !== 'off' && !hasRest16(myB, selY, selM, selD, mk.sw);
-        restWarn.hidden = !showWarn;
+    if (!rangePanel.hidden && state.rangeStart) {
+      const rs = state.rangeStart;
+      if (rs.endY !== undefined) {
+        $('rangeBadge').textContent = `Период: ${fmtShort(rs.y, rs.m, rs.d)} – ${fmtShort(rs.endY, rs.endM, rs.endD)}`;
+        $('rangeHint').textContent = 'Теперь нажмите «Отпуск» или «Больничный», чтобы заполнить весь выбранный период.';
+      } else {
+        $('rangeBadge').textContent = `Начало: ${fmtShort(rs.y, rs.m, rs.d)} · выберите конец`;
+        $('rangeHint').textContent = 'Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничный».';
       }
+    }
+
+    if (!swapPickPanel.hidden) {
+      const curSw = (mk && mk.st === 'swap') ? mk.sw : null;
+      document.querySelectorAll('#swapPickPanel .chip-btn').forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.sw === curSw);
+      });
+      const checkT = curSw || base.t;
+      const ok16 = checkT === 'off' ? true : hasRest16(myB, y, m, d, checkT);
+      $('restWarn').hidden = ok16;
     }
 
     const noteInp = $('noteInp');
-    if (noteInp && document.activeElement !== noteInp) {
-      noteInp.value = mk.note || '';
-    }
-
-    const rTitle = $('rosterTitle');
-    if (rTitle) rTitle.textContent = `Штатная расстановка — ${selD} ${MONTHS_G[selM]} ${selY}`;
-    const rList = $('rosterList');
-    if (rList) {
-      rList.innerHTML = '';
-      for (let b = 1; b <= 5; b++) {
-        const s = effShift(b, selY, selM, selD);
-        const div = document.createElement('div');
-        div.className = `roster-item ${s.t}`;
-        div.textContent = `Бригада ${b}: ${s.full}`;
-        rList.appendChild(div);
-      }
+    if (document.activeElement !== noteInp) {
+      noteInp.value = (mk && mk.note) ? mk.note : '';
     }
   }
 
-  function applyRangeMark(st) {
-    if (!rangeStart) return;
-    const t1 = Date.UTC(rangeStart.y, rangeStart.m, rangeStart.d);
-    const t2 = Date.UTC(selY, selM, selD);
-    const start = Math.min(t1, t2);
-    const end = Math.max(t1, t2);
-    for (let t = start; t <= end; t += 86400000) {
-      const dt = new Date(t);
-      const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth(), dd = dt.getUTCDate();
+  function renderRoster() {
+    const { y, m, d } = state.sel;
+    $('rosterTitle').textContent = `Расстановка на ${d} ${MONTHS_G[m]}`;
+    const list = $('rosterList');
+    list.innerHTML = '';
+
+    for (let b = 1; b <= 5; b++) {
+      const sh = effShift(b, y, m, d);
+      const item = document.createElement('div');
+      item.className = `roster-item ${sh.t}`;
+      const meTag = b === myB ? ' (Моя)' : '';
+      const ds = dStr(y, m, d);
+      const noteTxt = (b === myB && marks[ds] && marks[ds].note) ? ` — ${marks[ds].note}` : '';
+      item.textContent = `Бр. ${b}${meTag}: ${sh.full}${noteTxt}`;
+      list.appendChild(item);
+    }
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderCalendars();
+    renderStats();
+    renderSwaps();
+    renderMarkPanel();
+    renderRoster();
+  }
+
+  function applyRangeMark(stType) {
+    const rs = state.rangeStart;
+    if (!rs) return;
+    const sUtc = Date.UTC(rs.y, rs.m, rs.d);
+    const eUtc = rs.endY !== undefined ? Date.UTC(rs.endY, rs.endM, rs.endD) : sUtc;
+    const minUtc = Math.min(sUtc, eUtc);
+    const maxUtc = Math.max(sUtc, eUtc);
+
+    for (let cur = minUtc; cur <= maxUtc; cur += 86400000) {
+      const dt = new Date(cur);
+      const yy = dt.getUTCFullYear();
+      const mm = dt.getUTCMonth();
+      const dd = dt.getUTCDate();
       clearPairIfAny(yy, mm, dd);
       const k = dStr(yy, mm, dd);
       const oldNote = marks[k] && marks[k].note;
-      marks[k] = {st};
+      marks[k] = { st: stType };
       if (oldNote) marks[k].note = oldNote;
     }
-    rangeMode = false;
-    rangeStart = null;
+
     saveMarks();
-    renderCalendar();
+    state.rangeStart = null;
+    state.activePanel = null;
+    renderAll();
   }
 
-  function toggleSingleMark(st) {
-    if (rangeMode && (st === 'vac' || st === 'sick')) {
-      applyRangeMark(st);
+  function toggleStatusMark(stType) {
+    if (state.rangeStart) {
+      applyRangeMark(stType);
       return;
     }
-    const k = dStr(selY, selM, selD);
+
+    const { y, m, d } = state.sel;
+    const k = dStr(y, m, d);
     const cur = marks[k];
-    if (cur && cur.pair) return;
     const oldNote = cur && cur.note;
-    if (cur && cur.st === st) {
-      if (oldNote) marks[k] = {note: oldNote};
+
+    clearPairIfAny(y, m, d);
+
+    if (cur && cur.st === stType) {
+      if (oldNote) marks[k] = { note: oldNote };
       else delete marks[k];
     } else {
-      marks[k] = {st};
-      if (st === 'part') marks[k].h = 4;
+      marks[k] = { st: stType };
       if (oldNote) marks[k].note = oldNote;
     }
+
+    state.activePanel = null;
     saveMarks();
-    renderCalendar();
-    if (st === 'part' && marks[k]?.st === 'part') {
-      setTimeout(() => {
-        const inp = $('partInput');
-        if (inp) { inp.focus(); inp.select(); }
-      }, 40);
-    }
+    renderAll();
   }
 
-  function onDayClick(d) {
-    selY = viewY;
-    selM = viewM;
-    selD = d;
-    manualSwapOpen = false;
-    renderCalendar();
+  function openYmModal() {
+    state.ymYear = state.y;
+    renderYmGrid();
+    $('ymModal').hidden = false;
   }
 
-  function bindSwipeCarousel() {
-    const stage = $('calStage');
-    if (!stage) return;
+  function renderYmGrid() {
+    $('ymYear').textContent = String(state.ymYear);
+    const grid = $('ymGrid');
+    grid.innerHTML = '';
+    MONTHS.forEach((name, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ym-btn';
+      if (state.ymYear === state.y && idx === state.m) btn.classList.add('active');
+      btn.textContent = name.slice(0, 3);
+      btn.addEventListener('click', () => {
+        state.y = state.ymYear;
+        state.m = idx;
+        const maxD = new Date(state.y, state.m + 1, 0).getDate();
+        state.sel = { y: state.y, m: state.m, d: Math.min(state.sel.d, maxD) };
+        $('ymModal').hidden = true;
+        renderAll();
+      });
+      grid.appendChild(btn);
+    });
+  }
 
-    let startX = 0, startY = 0, curDx = 0;
-    let tracking = false;
-    let lockedAxis = null;
-    let dragTrack = null;
-    let dragDir = 0;
-    let stageW = 340;
-    const gap = 12;
-
-    const resetDrag = () => {
-      if (dragTrack) {
-        const baseX = dragDir < 0 ? -(stageW + gap) : 0;
-        dragTrack.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
-        dragTrack.style.transform = `translate3d(${baseX}px, 0, 0)`;
-        setTimeout(() => {
-          renderCalendar();
-          isAnimating = false;
-        }, 230);
-      } else {
-        isAnimating = false;
-      }
-      tracking = false;
-      lockedAxis = null;
-      dragTrack = null;
-      dragDir = 0;
-      curDx = 0;
-    };
-
-    stage.addEventListener('touchstart', (e) => {
-      if (isAnimating || e.touches.length !== 1) return;
-      const t = e.touches.item(0);
-      startX = t.clientX;
-      startY = t.clientY;
-      curDx = 0;
-      tracking = true;
-      lockedAxis = null;
-      dragTrack = null;
-      dragDir = 0;
-      stageW = stage.offsetWidth || 340;
-    }, {passive: true});
-
-    stage.addEventListener('touchmove', (e) => {
-      if (!tracking || e.touches.length !== 1) return;
-      const t = e.touches.item(0);
-      const dx = t.clientX - startX;
-      const dy = t.clientY - startY;
-
-      if (!lockedAxis) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
-        if (lockedAxis === 'y') {
-          tracking = false;
-          return;
-        }
-      }
-
-      if (lockedAxis !== 'x') return;
-      curDx = dx;
-      const wantedDir = dx < 0 ? 1 : -1;
-
-      if (!dragTrack || dragDir !== wantedDir) {
-        dragDir = wantedDir;
-        const curGrid = buildMonthGrid(viewY, viewM);
-        const adj = getAdjacentMonth(viewY, viewM, dragDir);
-        const adjGrid = buildMonthGrid(adj.y, adj.m);
-        dragTrack = document.createElement('div');
-        dragTrack.className = 'cal-track';
-        if (dragDir > 0) {
-          dragTrack.appendChild(curGrid);
-          dragTrack.appendChild(adjGrid);
-        } else {
-          dragTrack.appendChild(adjGrid);
-          dragTrack.appendChild(curGrid);
-        }
-        stage.innerHTML = '';
-        stage.appendChild(dragTrack);
-      }
-
-      const baseX = dragDir < 0 ? -(stageW + gap) : 0;
-      dragTrack.style.transition = 'none';
-      dragTrack.style.transform = `translate3d(${baseX + curDx}px, 0, 0)`;
-    }, {passive: true});
-
-    stage.addEventListener('touchend', () => {
-      if (!tracking) return;
-      tracking = false;
-      if (lockedAxis !== 'x' || !dragTrack) {
-        lockedAxis = null;
-        return;
-      }
-
-      const threshold = Math.min(60, stageW * 0.18);
-      if (Math.abs(curDx) >= threshold) {
-        isAnimating = true;
-        const next = getAdjacentMonth(viewY, viewM, dragDir);
-        const targetX = dragDir > 0 ? -(stageW + gap) : 0;
-        const finishedTrack = dragTrack;
-        finishedTrack.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-        finishedTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
-
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          viewY = next.y;
-          viewM = next.m;
-          isAnimating = false;
-          renderCalendar();
-        };
-        finishedTrack.addEventListener('transitionend', finish, {once: true});
-        setTimeout(finish, 280);
-      } else {
-        isAnimating = true;
-        resetDrag();
-      }
-      dragTrack = null;
-      lockedAxis = null;
-    }, {passive: true});
-
-    stage.addEventListener('touchcancel', () => {
-      if (tracking) resetDrag();
-    }, {passive: true});
+  function openMbModal(isFirstRun) {
+    $('mbTitle').textContent = isFirstRun ? 'Добро пожаловать! Выберите вашу бригаду' : 'Выберите вашу бригаду';
+    $('mbClose').hidden = Boolean(isFirstRun);
+    renderTabs();
+    $('mbModal').hidden = false;
   }
 
   function bindEvents() {
-    $('themeBtn')?.addEventListener('click', () => {
-      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
-      localStorage.setItem('sc_theme', next);
-      initTheme();
+    $('themeBtn').addEventListener('click', () => {
+      applyTheme(!document.body.classList.contains('dark'));
     });
 
-    $('todayBtn')?.addEventListener('click', () => {
+    $('todayBtn').addEventListener('click', () => {
       const t = new Date();
-      viewY = selY = t.getFullYear();
-      viewM = selM = t.getMonth();
-      selD = t.getDate();
-      renderCalendar();
+      state.y = t.getFullYear();
+      state.m = t.getMonth();
+      state.sel = { y: state.y, m: state.m, d: t.getDate() };
+      state.rangeStart = null;
+      state.activePanel = null;
+      renderAll();
     });
 
-    $('myBBtn')?.addEventListener('click', () => {
-      document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
-        btn.classList.toggle('active', parseInt(btn.dataset.mb, 10) === myB);
-      });
-      openModal('mbModal');
+    $('prevM').addEventListener('click', () => slideMonth(-1));
+    $('nextM').addEventListener('click', () => slideMonth(1));
+
+    $('monthPickBtn').addEventListener('click', openYmModal);
+    $('ymPrevY').addEventListener('click', () => { state.ymYear -= 1; renderYmGrid(); });
+    $('ymNextY').addEventListener('click', () => { state.ymYear += 1; renderYmGrid(); });
+    $('ymClose').addEventListener('click', () => { $('ymModal').hidden = true; });
+    $('ymModal').addEventListener('click', (e) => { if (e.target === $('ymModal')) $('ymModal').hidden = true; });
+
+    $('myBBtn').addEventListener('click', () => openMbModal(false));
+    $('mbClose').addEventListener('click', () => { $('mbModal').hidden = true; });
+    $('mbModal').addEventListener('click', (e) => {
+      if (e.target === $('mbModal') && !$('mbClose').hidden) $('mbModal').hidden = true;
     });
 
-    document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
+    document.querySelectorAll('#mbGrid .mb-opt').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nb = parseInt(btn.dataset.mb, 10);
-        if (nb >= 1 && nb <= 5) {
-          setMyBrigade(nb);
-          localStorage.setItem('sc_b_chosen', '1');
-          activeTab = String(nb);
-          closeAllModals();
-          renderCalendar();
+        const picked = Number(btn.dataset.mb);
+        const prevMyB = myB;
+        setMyBrigade(picked);
+        if (state.viewB === prevMyB || state.viewB !== 'all') {
+          state.viewB = picked;
         }
+        try { localStorage.setItem('sc_b_chosen', '1'); } catch (e) {}
+        $('mbModal').hidden = true;
+        state.activePanel = null;
+        state.rangeStart = null;
+        renderAll();
       });
     });
 
-    document.querySelectorAll('#bTabs .tab').forEach(btn => {
+    document.querySelectorAll('#bTabs .tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeTab = btn.dataset.b;
-        renderCalendar();
+        const val = btn.dataset.b;
+        state.viewB = val === 'all' ? 'all' : Number(val);
+        state.activePanel = null;
+        state.rangeStart = null;
+        renderAll();
       });
     });
 
-    $('prevM')?.addEventListener('click', () => slideToMonth(-1, 0));
-    $('nextM')?.addEventListener('click', () => slideToMonth(1, 0));
-
-    $('monthPickBtn')?.addEventListener('click', () => {
-      let pickY = viewY;
-      const renderPicker = () => {
-        $('ymYear').textContent = String(pickY);
-        const box = $('ymGrid');
-        box.innerHTML = '';
-        MONTHS.forEach((mName, idx) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'ym-btn' + (pickY === viewY && idx === viewM ? ' active' : '');
-          b.textContent = mName.slice(0, 3);
-          b.addEventListener('click', () => {
-            viewY = pickY;
-            viewM = idx;
-            closeAllModals();
-            renderCalendar();
-          });
-          box.appendChild(b);
-        });
-      };
-      $('ymPrevY').onclick = () => { pickY--; renderPicker(); };
-      $('ymNextY').onclick = () => { pickY++; renderPicker(); };
-      renderPicker();
-      openModal('ymModal');
-    });
-
-    document.querySelectorAll('#markCard .act-btn').forEach(btn => {
+    document.querySelectorAll('#markCard .act-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const act = btn.dataset.act;
         if (act === 'vac' || act === 'sick') {
-          toggleSingleMark(act);
-        } else if (act === 'part') {
-          const base = baseShift(myB, selY, selM, selD);
-          if (base.h === 0 && !(marks[dStr(selY, selM, selD)]?.st === 'part')) return;
-          toggleSingleMark('part');
-        } else if (act === 'swap') {
-          const k = dStr(selY, selM, selD);
-          if (marks[k] && marks[k].pair) return;
-          manualSwapOpen = !manualSwapOpen;
-          renderDayPanel();
-        } else if (act === 'range') {
-          rangeMode = !rangeMode;
-          rangeStart = rangeMode ? {y: selY, m: selM, d: selD} : null;
-          renderDayPanel();
+          toggleStatusMark(act);
+          return;
+        }
+        if (act === 'range') {
+          if (state.rangeStart) {
+            state.rangeStart = null;
+          } else {
+            state.activePanel = null;
+            state.rangeStart = { y: state.sel.y, m: state.sel.m, d: state.sel.d };
+          }
+          renderMarkPanel();
+          return;
+        }
+        state.rangeStart = null;
+        state.activePanel = state.activePanel === act ? null : act;
+        renderMarkPanel();
+        if (state.activePanel === 'part') {
+          setTimeout(() => $('partInput').focus(), 30);
         }
       });
     });
 
-    $('rangeCancelBtn')?.addEventListener('click', () => {
-      rangeMode = false;
-      rangeStart = null;
-      renderDayPanel();
+    $('rangeCancelBtn').addEventListener('click', () => {
+      state.rangeStart = null;
+      renderMarkPanel();
     });
 
-    document.querySelectorAll('#swapPickPanel [data-sw]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sw = btn.dataset.sw;
-        const k = dStr(selY, selM, selD);
-        const oldNote = marks[k] && marks[k].note;
-        marks[k] = {st: 'swap', sw};
-        if (oldNote) marks[k].note = oldNote;
-        manualSwapOpen = false;
-        saveMarks();
-        renderCalendar();
-      });
-    });
-
-    const savePartHours = () => {
-      const raw = ($('partInput')?.value || '').trim().replace(',', '.');
+    $('partApplyBtn').addEventListener('click', () => {
+      const raw = String($('partInput').value || '').replace(',', '.').trim();
       const val = parseFloat(raw);
-      if (!isNaN(val) && val >= 0 && val <= 8) {
-        const k = dStr(selY, selM, selD);
-        if (marks[k] && marks[k].st === 'part') {
-          marks[k].h = Math.round(val * 10) / 10;
-          saveMarks();
-          renderCalendar();
-        }
-      }
-    };
+      if (isNaN(val) || val < 0 || val > 8) return;
+      const hClean = Math.round(val * 10) / 10;
 
-    $('partApplyBtn')?.addEventListener('click', savePartHours);
-    $('partInput')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        savePartHours();
-      }
+      const { y, m, d } = state.sel;
+      const k = dStr(y, m, d);
+      const oldNote = marks[k] && marks[k].note;
+      clearPairIfAny(y, m, d);
+
+      marks[k] = { st: 'part', h: hClean };
+      if (oldNote) marks[k].note = oldNote;
+
+      saveMarks();
+      state.activePanel = null;
+      renderAll();
     });
 
-    $('unpairBtn')?.addEventListener('click', () => {
-      const k = dStr(selY, selM, selD);
-      clearPairIfAny(selY, selM, selD);
-      if (marks[k]?.note) marks[k] = {note: marks[k].note};
+    $('partInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('partApplyBtn').click();
+    });
+
+    document.querySelectorAll('#swapPickPanel .chip-btn').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const sw = chip.dataset.sw;
+        const { y, m, d } = state.sel;
+        const k = dStr(y, m, d);
+        const cur = marks[k];
+        const oldNote = cur && cur.note;
+        clearPairIfAny(y, m, d);
+
+        if (cur && cur.st === 'swap' && !cur.pair && cur.sw === sw) {
+          if (oldNote) marks[k] = { note: oldNote };
+          else delete marks[k];
+        } else {
+          marks[k] = { st: 'swap', sw };
+          if (oldNote) marks[k].note = oldNote;
+        }
+
+        saveMarks();
+        renderAll();
+      });
+    });
+
+    $('unpairBtn').addEventListener('click', () => {
+      const { y, m, d } = state.sel;
+      const k = dStr(y, m, d);
+      const cur = marks[k];
+      const oldNote = cur && cur.note;
+      clearPairIfAny(y, m, d);
+      if (oldNote) marks[k] = { note: oldNote };
       else delete marks[k];
       saveMarks();
-      renderCalendar();
+      renderAll();
     });
 
-    $('clearDayBtn')?.addEventListener('click', () => {
-      const k = dStr(selY, selM, selD);
-      if (marks[k] && marks[k].pair) return;
-      delete marks[k];
-      manualSwapOpen = false;
-      rangeMode = false;
-      rangeStart = null;
-      saveMarks();
-      renderCalendar();
-    });
-
-    $('noteInp')?.addEventListener('input', (e) => {
-      const k = dStr(selY, selM, selD);
-      const val = e.target.value;
-      if (val.trim()) {
+    $('noteInp').addEventListener('input', () => {
+      const { y, m, d } = state.sel;
+      const k = dStr(y, m, d);
+      const txt = $('noteInp').value.trim();
+      if (txt) {
         if (!marks[k]) marks[k] = {};
-        marks[k].note = val;
+        marks[k].note = txt;
       } else if (marks[k]) {
         delete marks[k].note;
-        if (Object.keys(marks[k]).length === 0) delete marks[k];
+        if (!marks[k].st) delete marks[k];
       }
       saveMarks();
-      renderCalendar();
+      renderCalendars();
+      renderRoster();
     });
 
-    $('ymClose')?.addEventListener('click', closeAllModals);
-    $('mbClose')?.addEventListener('click', () => {
-      localStorage.setItem('sc_b_chosen', '1');
-      closeAllModals();
-    });
-    $('wnClose')?.addEventListener('click', () => {
-      localStorage.setItem('sc_wn_v52', '1');
-      closeAllModals();
-    });
-
-    document.querySelectorAll('.modal-bg').forEach(bg => {
-      bg.addEventListener('click', (e) => {
-        if (e.target === bg) {
-          if (bg.id === 'wnModal') localStorage.setItem('sc_wn_v52', '1');
-          if (bg.id === 'mbModal') localStorage.setItem('sc_b_chosen', '1');
-          closeAllModals();
-        }
-      });
+    $('clearDayBtn').addEventListener('click', () => {
+      const { y, m, d } = state.sel;
+      clearPairIfAny(y, m, d);
+      delete marks[dStr(y, m, d)];
+      saveMarks();
+      state.activePanel = null;
+      state.rangeStart = null;
+      renderAll();
     });
 
-    bindSwipeCarousel();
+    $('wnClose').addEventListener('click', () => {
+      $('wnModal').hidden = true;
+      try { localStorage.setItem('sc_wn_ver', APP_VER); } catch (e) {}
+    });
+    $('wnModal').addEventListener('click', (e) => {
+      if (e.target === $('wnModal')) $('wnClose').click();
+    });
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      const ib = $('installBtn');
-      if (ib) ib.hidden = false;
+      $('installBtn').hidden = false;
     });
 
-    $('installBtn')?.addEventListener('click', async () => {
+    $('installBtn').addEventListener('click', async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       await deferredPrompt.userChoice;
       deferredPrompt = null;
       $('installBtn').hidden = true;
     });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      $('installBtn').hidden = true;
+    });
+  }
+
+  function checkStartupModals() {
+    let chosen = false;
+    let seenVer = '';
+    try {
+      chosen = localStorage.getItem('sc_b_chosen') === '1' || localStorage.getItem('sc_my_b') !== null;
+      seenVer = localStorage.getItem('sc_wn_ver') || '';
+    } catch (e) {}
+
+    if (!chosen) {
+      openMbModal(true);
+      try { localStorage.setItem('sc_wn_ver', APP_VER); } catch (e) {}
+    } else if (seenVer !== APP_VER) {
+      $('wnModal').hidden = false;
+    }
+  }
+
+  function registerSW() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js?v=' + APP_VER).catch(() => {});
+    }
   }
 
   initTheme();
+  initCarousel();
   bindEvents();
-  renderCalendar();
-
-  const hasSavedBrigade = Boolean(localStorage.getItem('sc_my_b') || localStorage.getItem('sc_b') || localStorage.getItem('sc_b_chosen'));
-  if (!hasSavedBrigade) {
-    document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
-      btn.classList.toggle('active', parseInt(btn.dataset.mb, 10) === myB);
-    });
-    openModal('mbModal');
-  } else if (!localStorage.getItem('sc_wn_v52')) {
-    openModal('wnModal');
-  }
-
-  if ('serviceWorker' in navigator) {
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) {
-        refreshing = true;
-        window.location.reload();
-      }
-    });
-    navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).catch(() => {});
-  }
+  renderAll();
+  checkStartupModals();
+  registerSW();
 })();
