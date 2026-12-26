@@ -3,45 +3,85 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" id="metaTheme" content="#f8f9fa">
+<meta name="theme-color" content="#f8f9fa" id="metaTheme">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="apple-touch-icon" href="./icon.svg">
 <title>График смен — 5 бригад</title>
 <style>
 :root{
-  --bg:#f8f9fa;--surf:#ffffff;--surf-2:#f1f3f5;--text:#191c1e;--muted:#5f666c;--outline:#e0e4e8;
-  --pri:#356859;--pri-c:#d4ebe2;--pri-on-c:#13382d;
-  --day-bg:#d8ebe2;--day-bd:#b8dacb;--day-tx:#163b2f;
-  --eve-bg:#f3c6a5;--eve-bd:#e5aa80;--eve-tx:#4a230a;
-  --night-bg:#212932;--night-bd:#151a20;--night-tx:#e6ebe8;--night-sub:#9eb5ac;
-  --off-bg:#f8f9fa;--off-bd:#e9ecef;--off-tx:#868e96;--off-num:#343a40;
-  --vac-bg:#dcfce7;--vac-bd:#bbf7d0;--vac-tx:#14532d;
-  --sick-bg:#ffe4e6;--sick-bd:#fecdd3;--sick-tx:#881337;
+  --bg:#f8f9fa;
+  --surf:#ffffff;
+  --surf-2:#f1f3f5;
+  --text:#191c1e;
+  --muted:#5f666c;
+  --outline:#e0e4e8;
+  --pri:#356859;
+  --pri-c:#d4ebe2;
+  --pri-on-c:#13382d;
+  --day-bg:#d8ebe2;
+  --day-bd:#b8dacb;
+  --day-tx:#163b2f;
+  --eve-bg:#f3c6a5;
+  --eve-bd:#e5aa80;
+  --eve-tx:#4a230a;
+  --night-bg:#212932;
+  --night-bd:#151a20;
+  --night-tx:#e6ebe8;
+  --night-sub:#9eb5ac;
+  --off-bg:#f8f9fa;
+  --off-bd:#e9ecef;
+  --off-tx:#868e96;
+  --off-num:#343a40;
+  --vac-bg:#dcfce7;
+  --vac-bd:#bbf7d0;
+  --vac-tx:#14532d;
+  --sick-bg:#ffe4e6;
+  --sick-bd:#fecdd3;
+  --sick-tx:#881337;
   --elev:0 2px 10px rgba(0,0,0,.04);
 }
 [data-theme="dark"]{
-  --bg:#111417;--surf:#191d21;--surf-2:#23282e;--text:#e6e9ec;--muted:#9aa1a8;--outline:#2e343c;
-  --pri:#8cd0bc;--pri-c:#1e473b;--pri-on-c:#d4ebe2;
-  --day-bg:#1c3b32;--day-bd:#2a574a;--day-tx:#cce8de;
-  --eve-bg:#6e3819;--eve-bd:#944d24;--eve-tx:#fde6d5;
-  --night-bg:#0d1013;--night-bd:#2a313a;--night-tx:#9ad6c3;--night-sub:#82949e;
-  --off-bg:#1f242a;--off-bd:#2b3138;--off-tx:#747d86;--off-num:#cfd5dc;
-  --vac-bg:#14432a;--vac-bd:#226641;--vac-tx:#dcfce7;
-  --sick-bg:#581728;--sick-bd:#7f223a;--sick-tx:#ffe4e6;
+  --bg:#111417;
+  --surf:#191d21;
+  --surf-2:#23282e;
+  --text:#e6e9ec;
+  --muted:#9aa1a8;
+  --outline:#2e343c;
+  --pri:#8cd0bc;
+  --pri-c:#1e473b;
+  --pri-on-c:#d4ebe2;
+  --day-bg:#1c3b32;
+  --day-bd:#2a574a;
+  --day-tx:#cce8de;
+  --eve-bg:#6e3819;
+  --eve-bd:#944d24;
+  --eve-tx:#fde6d5;
+  --night-bg:#0d1013;
+  --night-bd:#2a313a;
+  --night-tx:#9ad6c3;
+  --night-sub:#82949e;
+  --off-bg:#1f242a;
+  --off-bd:#2b3138;
+  --off-tx:#747d86;
+  --off-num:#cfd5dc;
+  --vac-bg:#14432a;
+  --vac-bd:#226641;
+  --vac-tx:#dcfce7;
+  --sick-bg:#581728;
+  --sick-bd:#7f223a;
+  --sick-tx:#ffe4e6;
   --elev:0 4px 16px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;width:100%;overflow-x:hidden;overscroll-behavior-y:contain;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums;line-height:1.25;transition:background .2s,color .2s}
-button,h1,h2,.c-head,.c-body,.wkdays,.month-lbl,.month-sub{user-select:none;-webkit-user-select:none}
-.wrap{max-width:640px;margin:0 auto;padding:10px}
+html,body{margin:0;padding:0;width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums;line-height:1.25;transition:background .2s,color .2s}
+.wrap{max-width:640px;margin:0 auto;padding:10px;overflow-x:hidden;user-select:none}
 .card{background:var(--surf);border-radius:20px;padding:12px;box-shadow:var(--elev);border:1px solid var(--outline);margin-bottom:10px}
 .top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
 h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
 .top-acts{display:flex;align-items:center;gap:6px}
 .icon-btn{background:var(--surf-2);color:var(--text);border:1px solid var(--outline);border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .pill-btn{background:var(--pri-c);color:var(--pri-on-c);border:none;border-radius:999px;padding:0 14px;height:36px;font-size:12.5px;font-weight:700;cursor:pointer}
-.inst-btn{background:var(--pri);color:#fff;border:none;border-radius:999px;padding:0 12px;height:36px;font-size:12px;font-weight:700;cursor:pointer;display:none}
+.inst-btn{display:none;background:var(--pri);color:#fff}
 [data-theme="dark"] .inst-btn{color:#0c261f}
 .brig-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--surf-2);padding:4px;border-radius:14px}
 .brig-btn{background:transparent;border:none;border-radius:10px;padding:7px 2px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s}
@@ -99,7 +139,7 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
 .st-box.hi .st-v{color:var(--night-tx)}
 .st-box.hi .st-l{color:var(--night-sub)}
 .st-v{font-size:16.5px;font-weight:800}
-.st-l{font-size:10.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.st-l{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
 .f-list{display:flex;flex-direction:column;gap:8px}
 .f-empty{font-size:12.5px;color:var(--muted);background:var(--surf-2);padding:10px 12px;border-radius:14px;border:1px dashed var(--outline)}
 .f-card{background:var(--surf-2);border:1px solid var(--outline);border-radius:14px;padding:9px 11px}
@@ -131,7 +171,7 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
 .sw-opt.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
 [data-theme="dark"] .sw-opt.sel{color:#0c261f}
 .note-row{display:flex;gap:6px}
-.inp{flex:1;border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-family:inherit;outline:none}
+.inp{flex:1;border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-family:inherit;outline:none;user-select:text}
 .inp:focus{border-color:var(--pri);background:var(--surf)}
 .clr-btn{background:var(--sick-bg);color:var(--sick-tx);border:1px solid var(--sick-bd);border-radius:12px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer}
 .det-list{display:flex;flex-direction:column;gap:5px}
@@ -140,7 +180,7 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
 .d-eve{background:var(--eve-bg);color:var(--eve-tx);border-color:var(--eve-bd)}
 .d-night{background:var(--night-bg);color:var(--night-tx);border-color:var(--night-bd)}
 .d-off{background:var(--off-bg);color:var(--muted);border-color:var(--off-bd)}
-.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:11px;font-weight:700;padding:4px 0 20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:11px;font-weight:700;padding:4px 0 24px}
 .leg-p{padding:4px 10px;border-radius:999px;border:1px solid transparent}
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;align-items:center;justify-content:center;padding:16px}
 .modal-bg.open{display:flex}
@@ -159,7 +199,7 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
     <div class="top-bar">
       <h1>График смен</h1>
       <div class="top-acts">
-        <button class="inst-btn" id="instBtn">Установить</button>
+        <button class="pill-btn inst-btn" id="instBtn">Установить</button>
         <button class="icon-btn" id="themeBtn" title="Светлая / Ночная тема">☾</button>
         <button class="pill-btn" id="todayBtn">Сегодня</button>
       </div>
@@ -176,7 +216,7 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
 
   <div class="card nav-bar">
     <button class="nav-arrow" id="prevMo">←</button>
-    <button class="month-btn" id="openJump">
+    <button class="month-btn" id="openJump" title="Быстрый выбор месяца и года">
       <div class="month-lbl" id="moTitle">Декабрь 2026 ▾</div>
       <div class="month-sub">нажмите для выбора или свайпайте</div>
     </button>
@@ -280,37 +320,22 @@ const SWAPS={
 const MO_RU=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MO_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
-let curB='1',theme='light',marks={},rngStart=null,rngTouched=false,isAnim=false,defPrompt=null;
+let curB='1',theme='light',marks={};
 try{
   const sb=localStorage.getItem('sc_b');
   if(sb==='all'||['1','2','3','4','5'].includes(sb))curB=sb;
 }catch(e){}
-try{
-  const st=localStorage.getItem('sc_theme');
-  if(st==='dark'||st==='light')theme=st;
-}catch(e){}
+try{theme=localStorage.getItem('sc_theme')==='dark'?'dark':'light'}catch(e){}
 try{
   const raw=JSON.parse(localStorage.getItem('sc_marks')||'{}');
   if(raw&&typeof raw==='object'&&!Array.isArray(raw))marks=raw;
-}catch(e){}
-
-const now=new Date();
-let vY=now.getFullYear(),vM=now.getMonth(),selD=new Date(vY,vM,now.getDate());
-try{
-  const sv=JSON.parse(localStorage.getItem('sc_ym')||'null');
-  if(sv&&Number.isInteger(sv.y)&&Number.isInteger(sv.m)&&sv.m>=0&&sv.m<=11){
-    vY=sv.y;vM=sv.m;
-    const maxD=new Date(vY,vM+1,0).getDate();
-    selD=new Date(vY,vM,Math.min(now.getDate(),maxD));
-  }
-}catch(e){}
-let modalY=vY;
+}catch(e){marks={}}
 
 function applyTheme(){
   document.documentElement.setAttribute('data-theme',theme);
-  document.getElementById('themeBtn').innerHTML=theme==='dark'?'☀':'☾';
+  document.getElementById('themeBtn').textContent=theme==='dark'?'☀':'☾';
   const mt=document.getElementById('metaTheme');
-  if(mt)mt.content=theme==='dark'?'#111417':'#f8f9fa';
+  if(mt)mt.setAttribute('content',theme==='dark'?'#111417':'#f8f9fa');
 }
 document.getElementById('themeBtn').onclick=()=>{
   theme=theme==='dark'?'light':'dark';
@@ -320,67 +345,66 @@ document.getElementById('themeBtn').onclick=()=>{
 applyTheme();
 
 const saveMarks=()=>{try{localStorage.setItem('sc_marks',JSON.stringify(marks))}catch(e){}};
-const saveYM=()=>{try{localStorage.setItem('sc_ym',JSON.stringify({y:vY,m:vM}))}catch(e){}};
-const getBNum=()=>curB==='all'?null:parseInt(curB,10);
 const dKey=(b,y,m,d)=>`b${b}_${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-const parseKey=k=>{
-  const m=/^b(\d)_(\d{4})-(\d{2})-(\d{2})$/.exec(k);
-  return m?{b:parseInt(m[1],10),y:parseInt(m[2],10),m:parseInt(m[3],10)-1,d:parseInt(m[4],10)}:null;
-};
-const fmtShort=dt=>`${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}`;
+const getBNum=()=>curB==='all'?null:parseInt(curB,10);
 
+const now=new Date();
+let vY=now.getFullYear(),vM=now.getMonth();
+try{
+  const sy=parseInt(localStorage.getItem('sc_vy'),10),sm=parseInt(localStorage.getItem('sc_vm'),10);
+  if(!isNaN(sy)&&!isNaN(sm)&&sm>=0&&sm<=11){vY=sy;vM=sm}
+}catch(e){}
+let selD=new Date(vY,vM,Math.min(now.getDate(),new Date(vY,vM+1,0).getDate()));
+let modalY=vY,rngStart=null,rngTouched=false,isAnim=false;
+
+function saveView(){try{localStorage.setItem('sc_vy',String(vY));localStorage.setItem('sc_vm',String(vM))}catch(e){}}
 function normSel(){
   const maxD=new Date(vY,vM+1,0).getDate();
   const d=Math.min(selD.getDate(),maxD);
   selD=new Date(vY,vM,d);
 }
-
 function adjMo(y,m,delta){
   let nm=m+delta,ny=y;
   if(nm<0){nm=11;ny--}if(nm>11){nm=0;ny++}
   return{y:ny,m:nm};
 }
-
 function baseShift(b,y,m,d){
   const diff=Math.round((Date.UTC(y,m,d)-BASE_UTC)/DAY_MS);
   return CYCLE[(((diff+OFFSETS[b])%10)+10)%10];
 }
-
 function effShift(b,y,m,d){
-  const base=baseShift(b,y,m,d);
-  const raw=marks[dKey(b,y,m,d)];
-  const mk=(raw&&typeof raw==='object')?raw:null;
-  if(!mk)return{...base,cust:false,mk:null};
-  if(mk.st==='vac')return{code:'Отпуск',lbl:'Отпуск',t:'vac',h:0,nh:0,s:null,e:null,cust:true,mk};
-  if(mk.st==='sick')return{code:'Больн.',lbl:'Больничный',t:'sick',h:0,nh:0,s:null,e:null,cust:true,mk};
+  const base=baseShift(b,y,m,d),mk=marks[dKey(b,y,m,d)];
+  if(!mk||typeof mk!=='object')return{...base,cust:false,mk:null,hasNote:false};
+  const hasNote=Boolean(mk.note&&mk.note.trim());
+  if(mk.st==='vac')return{code:'Отпуск',lbl:'Отпуск',t:'vac',h:0,nh:0,s:null,e:null,cust:true,mk,hasNote};
+  if(mk.st==='sick')return{code:'Больн.',lbl:'Больничный',t:'sick',h:0,nh:0,s:null,e:null,cust:true,mk,hasNote};
   if(mk.st==='swap'&&mk.sw&&SWAPS[mk.sw]){
     const sw=SWAPS[mk.sw];
-    return{code:sw.code,lbl:mk.pairLbl||sw.lbl,t:sw.t,h:sw.h,nh:sw.nh,s:sw.s,e:sw.e,cust:true,mk};
+    return{code:sw.code,lbl:mk.pair?sw.lbl:sw.lbl,t:sw.t,h:sw.h,nh:sw.nh,s:sw.s,e:sw.e,cust:true,mk,hasNote};
   }
-  return{...base,cust:false,mk};
+  return{...base,cust:false,mk,hasNote};
 }
-
-function canWork16(b,y,m,d,target){
-  const cur=effShift(b,y,m,d);
+function canWork16(b,y,m,d,target,useEff){
+  const fn=(yy,mm,dd)=>useEff?effShift(b,yy,mm,dd):baseShift(b,yy,mm,dd);
+  const cur=fn(y,m,d);
   if(cur.h>0||cur.t==='vac'||cur.t==='sick')return false;
   const p=new Date(y,m,d-1),n=new Date(y,m,d+1);
-  const ps=effShift(b,p.getFullYear(),p.getMonth(),p.getDate());
-  const ns=effShift(b,n.getFullYear(),n.getMonth(),n.getDate());
+  const ps=fn(p.getFullYear(),p.getMonth(),p.getDate());
+  const ns=fn(n.getFullYear(),n.getMonth(),n.getDate());
   if(ps.h>0&&ps.e!==null&&(24-ps.e)+target.s<16)return false;
   if(ns.h>0&&ns.s!==null&&(24-target.e)+ns.s<16)return false;
   return true;
 }
-
 function findSwaps(myB,y,m,d){
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
   if(new Date(y,m,d).getTime()<t0)return{err:'Прошедшая дата — подбор подмен доступен с сегодняшнего дня.'};
   const myS=effShift(myB,y,m,d);
   if(myS.h===0)return{err:'В этот день у вас нет рабочей смены.'};
-  const cands=[];
+  const res=[];
   for(let b=1;b<=5;b++){
     if(b===myB)continue;
-    if(!canWork16(b,y,m,d,myS))continue;
-    const pay=[];
+    if(!canWork16(b,y,m,d,myS,true))continue;
+    const payDays=[];
     for(let off=-14;off<=21;off++){
       if(off===0)continue;
       const pd=new Date(y,m,d+off);
@@ -389,374 +413,318 @@ function findSwaps(myB,y,m,d){
       if(py!==y||pm!==m)continue;
       const bs=effShift(b,py,pm,pday);
       if(bs.h===0)continue;
-      if(canWork16(myB,py,pm,pday,bs))pay.push({dt:pd,s:bs});
+      if(canWork16(myB,py,pm,pday,bs,true))payDays.push({y:py,m:pm,d:pday,s:bs});
     }
-    cands.push({b,pay});
+    res.push({b,payDays});
   }
-  return{myS,cands};
+  return{myS,res};
 }
-
-function applyPair(offD,payD,colB){
-  const myB=getBNum();
-  if(!myB)return;
-  if(offD.getFullYear()!==payD.getFullYear()||offD.getMonth()!==payD.getMonth()){
-    alert('Подмена возможна только в пределах одного месяца.');
-    return;
+function applyPair(myB,offY,offM,offD,otherB,payY,payM,payD){
+  const k1=dKey(myB,offY,offM,offD),k2=dKey(myB,payY,payM,payD);
+  if(offY!==payY||offM!==payM){alert('Подмена возможна только в пределах одного месяца.');return}
+  if((marks[k1]&&marks[k1].st)||(marks[k2]&&marks[k2].st)){
+    if(!confirm('На одну из дат уже есть отметка. Перезаписать её?'))return;
   }
-  const k1=dKey(myB,offD.getFullYear(),offD.getMonth(),offD.getDate());
-  const k2=dKey(myB,payD.getFullYear(),payD.getMonth(),payD.getDate());
-  if(marks[k1]||marks[k2]){
-    if(!confirm('На одной из выбранных дат уже есть отметка. Перезаписать её?'))return;
-  }
-  const bs=effShift(colB,payD.getFullYear(),payD.getMonth(),payD.getDate());
-  if(!bs.t||bs.h===0)return;
-  const oldNote1=(marks[k1]&&marks[k1].note)||'';
-  const oldNote2=(marks[k2]&&marks[k2].note)||'';
-  marks[k1]={st:'swap',sw:'off',pair:k2,pairLbl:`За Бр.${colB} (${fmtShort(payD)})`,note:oldNote1};
-  marks[k2]={st:'swap',sw:bs.t,pair:k1,pairLbl:`За Бр.${colB} (${fmtShort(offD)})`,note:oldNote2};
-  saveMarks();renderAll();
+  const os=effShift(otherB,payY,payM,payD);
+  const swType=os.t==='day'?'day':os.t==='eve'?'eve':'night';
+  const d1Str=`${String(offD).padStart(2,'0')}.${String(offM+1).padStart(2,'0')}`;
+  const d2Str=`${String(payD).padStart(2,'0')}.${String(payM+1).padStart(2,'0')}`;
+  marks[k1]={st:'swap',sw:'off',note:`За Бр.${otherB} (${d2Str})`,pair:k2};
+  marks[k2]={st:'swap',sw:swType,note:`За Бр.${otherB} (${d1Str})`,pair:k1};
+  saveMarks();render();
 }
-
 function cancelPair(k){
   const mk=marks[k];
   if(!mk)return;
-  const pk=mk.pair;
-  if(mk.note)marks[k]={note:mk.note};else delete marks[k];
-  if(pk&&marks[pk]){
-    if(marks[pk].note)marks[pk]={note:marks[pk].note};else delete marks[pk];
-  }
-  saveMarks();renderAll();
+  if(mk.pair&&marks[mk.pair])delete marks[mk.pair];
+  delete marks[k];
+  saveMarks();render();
 }
-
 function renderGrid(el,y,m){
   const isAll=curB==='all',bNum=getBNum();
   el.className='grid'+(isAll?' all':'');
-  const first=(new Date(y,m,1).getDay()+6)%7;
-  const days=new Date(y,m+1,0).getDate();
+  const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+  const pad=(first.getDay()+6)%7;
   let html='';
-  for(let i=0;i<first;i++)html+='<div class="cell empty"></div>';
+  for(let i=0;i<pad;i++)html+='<div class="cell empty"></div>';
   for(let d=1;d<=days;d++){
-    const dow=(first+d-1)%7,wknd=dow>=5;
+    const dow=(pad+d-1)%7,wknd=dow>=5;
     const isToday=y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate();
     const isSel=y===selD.getFullYear()&&m===selD.getMonth()&&d===selD.getDate();
     let isRng=false;
     if(rngStart&&rngTouched){
       const tCur=new Date(y,m,d).getTime(),t1=rngStart.getTime(),t2=selD.getTime();
       isRng=tCur>=Math.min(t1,t2)&&tCur<=Math.max(t1,t2);
-    }else if(rngStart){
-      isRng=y===rngStart.getFullYear()&&m===rngStart.getMonth()&&d===rngStart.getDate();
     }
     if(isAll){
-      let rows='',hasAnyNote=false;
+      let rows='';
       for(let b=1;b<=5;b++){
         const s=effShift(b,y,m,d);
-        if(s.mk&&s.mk.note)hasAnyNote=true;
         if(s.t==='day')rows+=`<div class="m-row m-day"><span>Б${b}</span><span>08–16</span></div>`;
         else if(s.t==='eve')rows+=`<div class="m-row m-eve"><span>Б${b}</span><span>16–24</span></div>`;
         else if(s.t==='night')rows+=`<div class="m-row m-night"><span>Б${b}</span><span>00–08</span></div>`;
       }
-      html+=`<div class="cell c-off${wknd?' wknd':''}${isSel?' sel':''}${isRng?' rng':''}" data-d="${d}" data-y="${y}" data-m="${m}">
-        <div class="c-head"><span class="c-num">${d}</span><div class="badges">${hasAnyNote?'<span class="b-note"></span>':''}${isToday?'<span class="b-today">сег</span>':''}</div></div>
+      html+=`<div class="cell c-off${wknd?' wknd':''}${isSel?' sel':''}" data-y="${y}" data-m="${m}" data-d="${d}">
+        <div class="c-head"><span class="c-num">${d}</span>${isToday?'<span class="b-today">сег</span>':''}</div>
         <div class="mini-list">${rows}</div>
       </div>`;
     }else{
       const s=effShift(bNum,y,m,d);
-      const cls=s.t==='day'?'c-day':s.t==='eve'?'c-eve':s.t==='night'?'c-night':s.t==='vac'?'c-vac':s.t==='sick'?'c-sick':'c-off';
-      const hasSwap=s.mk&&s.mk.st==='swap'&&SWAPS[s.mk.sw];
-      const hasNote=Boolean(s.mk&&s.mk.note);
-      html+=`<div class="cell ${cls}${wknd?' wknd':''}${isSel?' sel':''}${isRng?' rng':''}" data-d="${d}" data-y="${y}" data-m="${m}">
-        <div class="c-head"><span class="c-num">${d}</span><div class="badges">${hasNote?'<span class="b-note"></span>':''}${hasSwap?'<span class="b-swap">⇄</span>':''}${isToday?'<span class="b-today">сег</span>':''}</div></div>
-        <div class="c-body"><span class="c-code">${s.code}</span><span class="c-lbl">${s.lbl}</span></div>
+      const isSw=Boolean(s.mk&&s.mk.st==='swap'&&SWAPS[s.mk.sw]);
+      const badges=(isToday?'<span class="b-today">сег</span>':'')+(isSw?'<span class="b-swap">⇄</span>':'')+(s.hasNote?'<span class="b-note"></span>':'');
+      const subText=s.mk&&s.mk.pair&&s.mk.note?s.mk.note:s.lbl;
+      html+=`<div class="cell c-${s.t}${wknd?' wknd':''}${isSel?' sel':''}${isRng?' rng':''}" data-y="${y}" data-m="${m}" data-d="${d}">
+        <div class="c-head"><span class="c-num">${d}</span><div class="badges">${badges}</div></div>
+        <div class="c-body"><span class="c-code">${s.code}</span><span class="c-lbl">${subText}</span></div>
       </div>`;
     }
   }
   el.innerHTML=html;
 }
-
-function renderSlides(){
-  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
-  renderGrid(document.getElementById('gPrev'),p.y,p.m);
-  renderGrid(document.getElementById('gCurr'),vY,vM);
-  renderGrid(document.getElementById('gNext'),n.y,n.m);
-  document.getElementById('moTitle').textContent=`${MO_RU[vM]} ${vY} ▾`;
-}
-
 function renderStats(){
   const box=document.getElementById('statsBox');
-  const bNum=getBNum();
-  if(!bNum){box.style.display='none';return}
+  if(curB==='all'){box.style.display='none';return}
   box.style.display='block';
-  const days=new Date(vY,vM+1,0).getDate();
-  let h=0,sh=0,nh=0,off=0;
+  const b=getBNum(),days=new Date(vY,vM+1,0).getDate();
+  let th=0,nh=0,wd=0,od=0;
   for(let d=1;d<=days;d++){
-    const s=effShift(bNum,vY,vM,d);
-    h+=s.h;nh+=s.nh;
-    if(s.h>0)sh++;else off++;
+    const s=effShift(b,vY,vM,d);
+    th+=s.h;nh+=s.nh;
+    if(s.h>0)wd++;else od++;
   }
-  document.getElementById('statsTitle').textContent=`Итоги: ${MO_RU[vM].toLowerCase()} ${vY} (Бригада ${bNum})`;
+  document.getElementById('statsTitle').textContent=`Итоги: ${MO_RU[vM].toLowerCase()} ${vY} (Бригада ${b})`;
   document.getElementById('statsGrid').innerHTML=`
-    <div class="st-box"><div class="st-v">${h} ч</div><div class="st-l">Всего часов</div></div>
-    <div class="st-box"><div class="st-v">${sh}</div><div class="st-l">Рабочих смен</div></div>
+    <div class="st-box"><div class="st-v">${th} ч</div><div class="st-l">Всего часов</div></div>
+    <div class="st-box"><div class="st-v">${wd}</div><div class="st-l">Рабочих смен</div></div>
     <div class="st-box hi"><div class="st-v">${nh} ч</div><div class="st-l">Ночных</div></div>
-    <div class="st-box"><div class="st-v">${off}</div><div class="st-l">Вых/Отп/Бол</div></div>`;
+    <div class="st-box"><div class="st-v">${od}</div><div class="st-l">Вых/Отп/Бол</div></div>`;
 }
-
 function renderFinder(){
   const box=document.getElementById('finderBox');
-  const bNum=getBNum();
-  if(!bNum){box.style.display='none';return}
+  if(curB==='all'){box.style.display='none';return}
   box.style.display='block';
-  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
+  const b=getBNum(),y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
   document.getElementById('finderTitle').textContent=`Подбор подмены на ${d} ${MO_GEN[m]}`;
-  const res=findSwaps(bNum,y,m,d),list=document.getElementById('finderList');
-  if(res.err){list.innerHTML=`<div class="f-empty">${res.err}</div>`;return}
-  const avail=res.cands.filter(c=>c.pay.length>0);
-  if(!avail.length){list.innerHTML='<div class="f-empty">В этом месяце нет свободных смен для взаимного обмена с соблюдением отдыха ≥ 16 ч.</div>';return}
-  list.innerHTML=avail.map(c=>{
-    const chips=c.pay.map(p=>{
-      const tc=p.s.t==='day'?'ct-day':p.s.t==='eve'?'ct-eve':'ct-night';
-      const ts=`${p.dt.getFullYear()},${p.dt.getMonth()},${p.dt.getDate()}`;
-      return `<button class="chip" onclick="pickSwap(${c.b},${ts})">${p.dt.getDate()} ${MO_GEN[p.dt.getMonth()].slice(0,3)} <span class="ctag ${tc}">${p.s.code}</span></button>`;
-    }).join('');
-    return `<div class="f-card"><div class="f-top"><span>Бригада ${c.b}</span><span class="f-tag">выйдет за вас</span></div><div class="f-sub">Выберите день в этом месяце, когда отработаете за Бригаду ${c.b}:</div><div class="chips">${chips}</div></div>`;
+  const list=document.getElementById('finderList');
+  const out=findSwaps(b,y,m,d);
+  if(out.err){list.innerHTML=`<div class="f-empty">${out.err}</div>`;return}
+  if(!out.res.length){list.innerHTML='<div class="f-empty">Свободных бригад с отдыхом ≥ 16 ч на эту дату нет.</div>';return}
+  list.innerHTML=out.res.map(item=>{
+    const chips=item.payDays.length
+      ?item.payDays.map(pd=>{
+        const cl=pd.s.t==='day'?'ct-day':pd.s.t==='eve'?'ct-eve':'ct-night';
+        return `<button class="chip" data-ob="${item.b}" data-py="${pd.y}" data-pm="${pd.m}" data-pd="${pd.d}">${pd.d} ${MO_GEN[pd.m].slice(0,3)} <span class="ctag ${cl}">${pd.s.code}</span></button>`;
+      }).join('')
+      :'<span style="font-size:11.5px;color:var(--muted)">Нет подходящих смен для ответной отработки в этом месяце</span>';
+    return `<div class="f-card">
+      <div class="f-top"><span>Бригада ${item.b}</span><span class="f-tag">Отдых ≥ 16 ч</span></div>
+      <div class="f-sub">Может выйти за вас ${d} ${MO_GEN[m]}. Нажмите на смену, чтобы закрыть её за Бр.${item.b}:</div>
+      <div class="chips">${chips}</div>
+    </div>`;
   }).join('');
 }
-
-window.pickSwap=(colB,py,pm,pd)=>applyPair(new Date(selD.getFullYear(),selD.getMonth(),selD.getDate()),new Date(py,pm,pd),colB);
-
 function renderMarks(){
   const box=document.getElementById('marksBox');
-  const bNum=getBNum();
-  if(!bNum){box.style.display='none';return}
+  if(curB==='all'){box.style.display='none';return}
   box.style.display='block';
-  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  const k=dKey(bNum,y,m,d);
-  const raw=marks[k];
-  const mk=(raw&&typeof raw==='object')?raw:{};
-  document.getElementById('marksTitle').textContent=`Отметка: ${d} ${MO_GEN[m]} ${y} (Бригада ${bNum})`;
+  const b=getBNum(),y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
+  const k=dKey(b,y,m,d),mk=marks[k]||{};
+  document.getElementById('marksTitle').textContent=`Отметка: ${d} ${MO_GEN[m]} ${y} (Бригада ${b})`;
   const pb=document.getElementById('pairBanner');
   const isPaired=Boolean(mk.pair);
   if(isPaired){
-    const pk=parseKey(mk.pair);
-    const pTxt=pk?`${pk.d} ${MO_GEN[pk.m]}`:mk.pair;
-    document.getElementById('pairTxt').textContent=`Связанная подмена ↔ ${pTxt}`;
     pb.classList.add('show');
-    document.getElementById('pairCancelBtn').onclick=()=>cancelPair(k);
-  }else{pb.classList.remove('show')}
+    document.getElementById('pairTxt').textContent=`Связанная подмена: ${mk.note||''}`;
+  }else pb.classList.remove('show');
   document.getElementById('bVac').className='m-btn'+(mk.st==='vac'?' a-vac':'');
   document.getElementById('bSick').className='m-btn'+(mk.st==='sick'?' a-sick':'');
   const bSw=document.getElementById('bSwap');
   bSw.style.display=isPaired?'none':'';
   bSw.className='m-btn'+(mk.st==='swap'?' a-swap':'');
   document.getElementById('bRng').className='m-btn'+(rngStart?' a-rng':'');
-  const hint=document.getElementById('rngHint');
-  if(rngStart){
-    hint.textContent=`Начало периода: ${fmtShort(rngStart)}. Нажмите конечную дату и выберите «Отпуск» или «Больничный»`;
-    hint.classList.add('show');
-  }else{hint.classList.remove('show')}
+  document.getElementById('rngHint').className='rng-hint'+(rngStart?' show':'');
   const sp=document.getElementById('swPick');
-  if(!isPaired&&mk.st==='swap')sp.classList.add('open');else sp.classList.remove('open');
-  document.querySelectorAll('.sw-opt').forEach(el=>{
-    el.classList.toggle('sel',mk.st==='swap'&&mk.sw===el.dataset.s);
-  });
-  const ni=document.getElementById('noteInp');
-  if(document.activeElement!==ni)ni.value=mk.note||'';
+  sp.className='sw-pick'+(!isPaired&&mk.st==='swap'?' open':'');
+  sp.querySelectorAll('.sw-opt').forEach(o=>o.classList.toggle('sel',mk.sw===o.dataset.s));
+  document.getElementById('noteInp').value=mk.note||'';
 }
-
 function renderDet(){
   const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  document.getElementById('detTitle').textContent=`Штатная расстановка на ${d} ${MO_GEN[m]} ${y}`;
+  document.getElementById('detTitle').textContent=`Штатная расстановка — ${d} ${MO_GEN[m]} ${y}`;
   let html='';
   for(let b=1;b<=5;b++){
     const s=effShift(b,y,m,d);
-    const cls=s.t==='day'?'d-day':s.t==='eve'?'d-eve':s.t==='night'?'d-night':'d-off';
+    const cl=s.t==='day'?'d-day':s.t==='eve'?'d-eve':s.t==='night'?'d-night':'d-off';
     const desc=s.cust?`${s.code} (${s.lbl})`:s.full;
-    const noteStr=(s.mk&&s.mk.note)?` — ${s.mk.note}`:'';
-    html+=`<div class="det-item ${cls}">Бригада ${b}: ${desc}${noteStr}</div>`;
+    const nt=s.hasNote&&(!s.mk||!s.mk.pair)?` — ${s.mk.note}`:'';
+    html+=`<div class="det-item ${cl}">Бригада ${b}: ${desc}${nt}</div>`;
   }
   document.getElementById('detList').innerHTML=html;
 }
-
-function renderAll(){
+function render(){
   normSel();
-  renderSlides();
-  renderStats();
-  renderFinder();
-  renderMarks();
-  renderDet();
+  document.getElementById('moTitle').textContent=`${MO_RU[vM]} ${vY} ▾`;
+  document.querySelectorAll('.brig-btn').forEach(btn=>btn.classList.toggle('active',btn.dataset.b===curB));
+  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
+  renderGrid(document.getElementById('gPrev'),p.y,p.m);
+  renderGrid(document.getElementById('gCurr'),vY,vM);
+  renderGrid(document.getElementById('gNext'),n.y,n.m);
+  renderStats();renderFinder();renderMarks();renderDet();
 }
 
-function applyRange(st){
-  const bNum=getBNum();
-  if(!bNum||!rngStart)return false;
-  const t1=rngStart.getTime(),t2=selD.getTime();
-  const s=Math.min(t1,t2),e=Math.max(t1,t2);
-  let hasPairs=false;
-  for(let t=s;t<=e;t+=DAY_MS){
-    const dt=new Date(t);
-    const k=dKey(bNum,dt.getFullYear(),dt.getMonth(),dt.getDate());
-    if(marks[k]&&marks[k].pair)hasPairs=true;
-  }
-  if(hasPairs&&!confirm('В выбранном периоде есть связанная подмена — она будет отменена. Продолжить?'))return true;
-  for(let t=s;t<=e;t+=DAY_MS){
-    const dt=new Date(t);
-    const k=dKey(bNum,dt.getFullYear(),dt.getMonth(),dt.getDate());
-    if(marks[k]&&marks[k].pair)cancelPair(k);
-    const oldNote=(marks[k]&&marks[k].note)||'';
-    marks[k]=oldNote?{st,note:oldNote}:{st};
-  }
-  rngStart=null;rngTouched=false;
-  saveMarks();renderAll();
-  return true;
-}
-
-function setStatus(st){
-  const bNum=getBNum();
-  if(!bNum)return;
-  if(rngStart){applyRange(st);return}
-  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
-  const cur=marks[k]||{};
-  if(cur.pair){
-    if(!confirm('На этот день назначена связанная подмена — отменить пару?'))return;
-    cancelPair(k);
-  }
-  if(cur.st===st){
-    if(cur.note)marks[k]={note:cur.note};else delete marks[k];
-  }else{
-    const obj={st};
-    if(st==='swap')obj.sw=cur.sw||'off';
-    if(cur.note)obj.note=cur.note;
-    marks[k]=obj;
-  }
-  saveMarks();renderAll();
-}
-
-document.getElementById('bVac').onclick=()=>setStatus('vac');
-document.getElementById('bSick').onclick=()=>setStatus('sick');
-document.getElementById('bSwap').onclick=()=>setStatus('swap');
-document.getElementById('bRng').onclick=()=>{
-  if(rngStart){rngStart=null;rngTouched=false}
-  else{rngStart=new Date(selD.getFullYear(),selD.getMonth(),selD.getDate());rngTouched=false}
-  renderSlides();renderMarks();
-};
-
-document.querySelectorAll('.sw-opt').forEach(btn=>{
-  btn.onclick=()=>{
-    const bNum=getBNum();
-    if(!bNum)return;
-    const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
-    const cur=marks[k]||{};
-    if(cur.pair)return;
-    const obj={st:'swap',sw:btn.dataset.s};
-    if(cur.note)obj.note=cur.note;
-    marks[k]=obj;
-    saveMarks();renderAll();
-  };
-});
-
-document.getElementById('noteInp').oninput=e=>{
-  const bNum=getBNum();
-  if(!bNum)return;
-  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
-  const v=e.target.value.trim();
-  const cur=marks[k]||{};
-  if(!v&&!cur.st)delete marks[k];
-  else{
-    if(v)cur.note=v;else delete cur.note;
-    marks[k]=cur;
-  }
-  saveMarks();renderSlides();renderDet();
-};
-
-document.getElementById('clrBtn').onclick=()=>{
-  const bNum=getBNum();
-  if(!bNum)return;
-  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
-  if(marks[k]&&marks[k].pair)cancelPair(k);
-  else{delete marks[k];saveMarks();renderAll()}
-};
-
-document.getElementById('brigSel').onclick=e=>{
-  const btn=e.target.closest('.brig-btn');
-  if(!btn)return;
-  curB=btn.dataset.b;
-  rngStart=null;rngTouched=false;
-  try{localStorage.setItem('sc_b',curB)}catch(e){}
-  document.querySelectorAll('.brig-btn').forEach(b=>b.classList.toggle('active',b.dataset.b===curB));
-  renderAll();
-};
-
-const track=document.getElementById('track');
 function goMo(delta){
   if(isAnim)return;
   isAnim=true;
-  track.classList.add('anim');
-  track.style.transform=`translate3d(${delta>0?-200:0}%,0,0)`;
+  const tr=document.getElementById('track');
+  tr.classList.add('anim');
+  tr.style.transform=`translate3d(${delta>0?-200:0}%,0,0)`;
   setTimeout(()=>{
+    tr.classList.remove('anim');
     const nxt=adjMo(vY,vM,delta);
     vY=nxt.y;vM=nxt.m;
-    saveYM();
-    track.classList.remove('anim');
-    track.style.transform='translate3d(-100%,0,0)';
-    renderAll();
+    saveView();
+    if(rngStart)rngTouched=false;
+    render();
+    tr.style.transform='translate3d(-100%,0,0)';
     isAnim=false;
   },250);
 }
 document.getElementById('prevMo').onclick=()=>goMo(-1);
 document.getElementById('nextMo').onclick=()=>goMo(1);
-
 document.getElementById('todayBtn').onclick=()=>{
   vY=now.getFullYear();vM=now.getMonth();
   selD=new Date(vY,vM,now.getDate());
-  rngStart=null;rngTouched=false;
-  saveYM();renderAll();
+  rngStart=null;rngTouched=false;saveView();render();
+};
+document.getElementById('brigSel').onclick=e=>{
+  const btn=e.target.closest('.brig-btn');
+  if(!btn)return;
+  curB=btn.dataset.b;rngStart=null;rngTouched=false;
+  try{localStorage.setItem('sc_b',curB)}catch(err){}
+  render();
 };
 
-const vp=document.getElementById('vp');
-let sx=0,sy=0,drag=false,horiz=null,wasDrag=false;
-vp.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||isAnim)return;
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;
-  drag=true;horiz=null;wasDrag=false;
+const calBox=document.getElementById('calBox'),track=document.getElementById('track');
+let sx=0,sy=0,dx=0,dragging=false,wasDrag=false,horiz=null;
+calBox.addEventListener('touchstart',e=>{
+  if(isAnim||e.touches.length!==1)return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;dragging=true;horiz=null;
   track.classList.remove('anim');
 },{passive:true});
-
-vp.addEventListener('touchmove',e=>{
-  if(!drag)return;
-  const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
-  if(horiz===null&&(Math.abs(dx)>8||Math.abs(dy)>8))horiz=Math.abs(dx)>Math.abs(dy);
+calBox.addEventListener('touchmove',e=>{
+  if(!dragging)return;
+  const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;
+  if(horiz===null&&(Math.abs(mx)>8||Math.abs(my)>8))horiz=Math.abs(mx)>Math.abs(my);
   if(horiz){
+    e.preventDefault();
+    dx=mx;
+    track.style.transform=`translate3d(calc(-100% + ${dx}px),0,0)`;
+  }
+},{passive:false});
+function endTouch(){
+  if(!dragging)return;
+  dragging=false;
+  if(horiz&&Math.abs(dx)>45){
     wasDrag=true;
-    const pct=(dx/vp.offsetWidth)*100;
-    track.style.transform=`translate3d(${-100+pct}%,0,0)`;
+    goMo(dx<0?1:-1);
+  }else if(horiz){
+    track.classList.add('anim');
+    track.style.transform='translate3d(-100%,0,0)';
   }
-},{passive:true});
+  dx=0;horiz=null;
+}
+calBox.addEventListener('touchend',endTouch);
+calBox.addEventListener('touchcancel',endTouch);
 
-vp.addEventListener('touchend',e=>{
-  if(!drag)return;
-  drag=false;
-  if(horiz){
-    const dx=e.changedTouches[0].clientX-sx;
-    if(Math.abs(dx)>vp.offsetWidth*0.2)goMo(dx<0?1:-1);
-    else{track.classList.add('anim');track.style.transform='translate3d(-100%,0,0)'}
-  }
-  horiz=null;
-});
-
-document.getElementById('gCurr').onclick=e=>{
+document.getElementById('gCurr').addEventListener('click',e=>{
   if(wasDrag){wasDrag=false;return}
-  const cell=e.target.closest('.cell[data-d]');
-  if(!cell)return;
-  selD=new Date(parseInt(cell.dataset.y,10),parseInt(cell.dataset.m,10),parseInt(cell.dataset.d,10));
+  const c=e.target.closest('.cell');
+  if(!c||c.classList.contains('empty'))return;
+  selD=new Date(Number(c.dataset.y),Number(c.dataset.m),Number(c.dataset.d));
   if(rngStart)rngTouched=true;
-  renderSlides();renderFinder();renderMarks();renderDet();
+  render();
+});
+document.getElementById('finderList').addEventListener('click',e=>{
+  const ch=e.target.closest('.chip');
+  if(!ch)return;
+  const b=getBNum();if(!b)return;
+  applyPair(b,selD.getFullYear(),selD.getMonth(),selD.getDate(),Number(ch.dataset.ob),Number(ch.dataset.py),Number(ch.dataset.pm),Number(ch.dataset.pd));
+});
+document.getElementById('pairCancelBtn').onclick=()=>{
+  const b=getBNum();if(!b)return;
+  cancelPair(dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate()));
+};
+
+function applyStatus(st){
+  const b=getBNum();if(!b)return;
+  if(rngStart){
+    const t1=Math.min(rngStart.getTime(),selD.getTime()),t2=Math.max(rngStart.getTime(),selD.getTime());
+    let hasPair=false;
+    for(let t=t1;t<=t2;t+=DAY_MS){
+      const dt=new Date(t),k=dKey(b,dt.getFullYear(),dt.getMonth(),dt.getDate());
+      if(marks[k]&&marks[k].pair)hasPair=true;
+    }
+    if(hasPair&&!confirm('В выбранном периоде есть связанная подмена. Она будет отменена. Продолжить?'))return;
+    for(let t=t1;t<=t2;t+=DAY_MS){
+      const dt=new Date(t),k=dKey(b,dt.getFullYear(),dt.getMonth(),dt.getDate());
+      if(marks[k]&&marks[k].pair&&marks[marks[k].pair])delete marks[marks[k].pair];
+      marks[k]={st};
+    }
+    rngStart=null;rngTouched=false;saveMarks();render();return;
+  }
+  const k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate()),mk=marks[k]||{};
+  if(mk.pair){
+    if(!confirm('На этот день назначена связанная подмена. Отменить пару?'))return;
+    if(marks[mk.pair])delete marks[mk.pair];
+    delete mk.pair;delete mk.note;
+  }
+  if(mk.st===st)delete mk.st;
+  else{mk.st=st;if(st==='swap'&&!mk.sw)mk.sw='day'}
+  if(!mk.st&&!mk.note)delete marks[k];else marks[k]=mk;
+  saveMarks();render();
+}
+document.getElementById('bVac').onclick=()=>applyStatus('vac');
+document.getElementById('bSick').onclick=()=>applyStatus('sick');
+document.getElementById('bSwap').onclick=()=>applyStatus('swap');
+document.getElementById('bRng').onclick=()=>{
+  if(rngStart){rngStart=null;rngTouched=false}
+  else{rngStart=new Date(selD.getTime());rngTouched=true}
+  render();
+};
+document.getElementById('swPick').onclick=e=>{
+  const opt=e.target.closest('.sw-opt');
+  if(!opt)return;
+  const b=getBNum();if(!b)return;
+  const k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate()),mk=marks[k]||{};
+  if(mk.pair)return;
+  mk.st='swap';mk.sw=opt.dataset.s;marks[k]=mk;
+  saveMarks();render();
+};
+document.getElementById('noteInp').oninput=e=>{
+  const b=getBNum();if(!b)return;
+  const k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate()),mk=marks[k]||{};
+  const val=e.target.value;
+  if(val.trim())mk.note=val;else delete mk.note;
+  if(!mk.st&&!mk.note)delete marks[k];else marks[k]=mk;
+  saveMarks();
+  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
+  renderGrid(document.getElementById('gPrev'),p.y,p.m);
+  renderGrid(document.getElementById('gCurr'),vY,vM);
+  renderGrid(document.getElementById('gNext'),n.y,n.m);
+  renderDet();
+};
+document.getElementById('clrBtn').onclick=()=>{
+  const b=getBNum();if(!b)return;
+  const k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate());
+  if(marks[k]&&marks[k].pair&&marks[marks[k].pair])delete marks[marks[k].pair];
+  delete marks[k];saveMarks();render();
 };
 
 const modal=document.getElementById('jumpModal');
 function renderModal(){
   document.getElementById('yrVal').textContent=modalY;
-  document.getElementById('moGrid').innerHTML=MO_RU.map((name,idx)=>
-    `<button class="mo-btn${modalY===vY&&idx===vM?' cur':''}" data-m="${idx}">${name.slice(0,3)}</button>`
+  document.getElementById('moGrid').innerHTML=MO_RU.map((nm,idx)=>
+    `<button class="mo-btn${modalY===vY&&idx===vM?' cur':''}" data-m="${idx}">${nm}</button>`
   ).join('');
 }
 document.getElementById('openJump').onclick=()=>{modalY=vY;renderModal();modal.classList.add('open')};
@@ -766,32 +734,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.con
 document.getElementById('yrPrev').onclick=()=>{modalY--;renderModal()};
 document.getElementById('yrNext').onclick=()=>{modalY++;renderModal()};
 document.getElementById('moGrid').onclick=e=>{
-  const b=e.target.closest('.mo-btn');
-  if(!b)return;
-  vY=modalY;vM=parseInt(b.dataset.m,10);
-  saveYM();
-  modal.classList.remove('open');
-  renderAll();
+  const btn=e.target.closest('.mo-btn');
+  if(!btn)return;
+  vY=modalY;vM=Number(btn.dataset.m);saveView();
+  modal.classList.remove('open');render();
 };
 
+let defPrompt=null;
+const instBtn=document.getElementById('instBtn');
 window.addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();defPrompt=e;
-  document.getElementById('instBtn').style.display='inline-block';
+  e.preventDefault();defPrompt=e;instBtn.style.display='inline-flex';
 });
-document.getElementById('instBtn').onclick=async()=>{
+instBtn.onclick=async()=>{
   if(!defPrompt)return;
   defPrompt.prompt();
   await defPrompt.userChoice;
-  defPrompt=null;
-  document.getElementById('instBtn').style.display='none';
+  defPrompt=null;instBtn.style.display='none';
 };
-
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
-
-document.querySelectorAll('.brig-btn').forEach(b=>b.classList.toggle('active',b.dataset.b===curB));
-renderAll();
+render();
 </script>
 </body>
 </html>
