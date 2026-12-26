@@ -3,187 +3,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#f8f9fa" id="metaTheme">
+<meta name="theme-color" id="metaTheme" content="#f8f9fa">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>График смен — 5 бригад</title>
-<style>
-:root{
-  --bg:#f8f9fa;--surf:#ffffff;--surf-2:#f1f3f5;--text:#191c1e;--muted:#5f666c;--outline:#e0e4e8;
-  --pri:#356859;--pri-c:#d4ebe2;--pri-on-c:#13382d;
-  --day-bg:#d8ebe2;--day-bd:#b8dacb;--day-tx:#163b2f;
-  --eve-bg:#f3c6a5;--eve-bd:#e5aa80;--eve-tx:#4a230a;
-  --night-bg:#212932;--night-bd:#151a20;--night-tx:#e6ebe8;--night-sub:#9eb5ac;
-  --off-bg:#f8f9fa;--off-bd:#e9ecef;--off-tx:#868e96;--off-num:#343a40;
-  --vac-bg:#dcfce7;--vac-bd:#bbf7d0;--vac-tx:#14532d;
-  --sick-bg:#ffe4e6;--sick-bd:#fecdd3;--sick-tx:#881337;
-  --elev:0 2px 10px rgba(0,0,0,.04);
-}
-[data-theme="dark"]{
-  --bg:#111417;--surf:#191d21;--surf-2:#23282e;--text:#e6e9ec;--muted:#9aa1a8;--outline:#2e343c;
-  --pri:#8cd0bc;--pri-c:#1e473b;--pri-on-c:#d4ebe2;
-  --day-bg:#1c3b32;--day-bd:#2a574a;--day-tx:#cce8de;
-  --eve-bg:#6e3819;--eve-bd:#944d24;--eve-tx:#fde6d5;
-  --night-bg:#0d1013;--night-bd:#2a313a;--night-tx:#9ad6c3;--night-sub:#82949e;
-  --off-bg:#1f242a;--off-bd:#2b3138;--off-tx:#747d86;--off-num:#cfd5dc;
-  --vac-bg:#14432a;--vac-bd:#226641;--vac-tx:#dcfce7;
-  --sick-bg:#581728;--sick-bd:#7f223a;--sick-tx:#ffe4e6;
-  --elev:0 4px 16px rgba(0,0,0,.35);
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums;line-height:1.25;transition:background .2s,color .2s}
-.wrap{max-width:640px;margin:0 auto;padding:10px;overflow-x:hidden}
-.card{background:var(--surf);border-radius:20px;padding:12px;box-shadow:var(--elev);border:1px solid var(--outline);margin-bottom:10px}
-.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;user-select:none}
-h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
-.top-acts{display:flex;align-items:center;gap:6px}
-.icon-btn{background:var(--surf-2);color:var(--text);border:1px solid var(--outline);border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.pill-btn{background:var(--pri-c);color:var(--pri-on-c);border:none;border-radius:999px;padding:0 14px;height:36px;font-size:12.5px;font-weight:700;cursor:pointer}
-.inst-btn{display:none;background:var(--pri);color:#fff;border:none;border-radius:999px;padding:0 12px;height:36px;font-size:12px;font-weight:700;cursor:pointer}
-[data-theme="dark"] .inst-btn{color:#0c261f}
-.brig-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--surf-2);padding:4px;border-radius:14px;user-select:none}
-.brig-btn{background:transparent;border:none;border-radius:10px;padding:7px 2px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s}
-.brig-btn.active{background:var(--pri);color:#fff}
-[data-theme="dark"] .brig-btn.active{color:#0c261f}
-.nav-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;user-select:none}
-.nav-arrow{background:var(--surf-2);border:1px solid var(--outline);border-radius:12px;width:38px;height:38px;font-size:17px;font-weight:700;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.month-btn{background:transparent;border:none;font-family:inherit;cursor:pointer;text-align:center;padding:3px 12px;border-radius:12px}
-.month-btn:active{background:var(--surf-2)}
-.month-lbl{font-size:17px;font-weight:800;color:var(--text)}
-.month-sub{font-size:10.5px;color:var(--muted);font-weight:600}
-.cal-box{padding:10px 8px;touch-action:pan-y;user-select:none}
-.wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
-.wkdays div:nth-child(6),.wkdays div:nth-child(7){color:#d9534f}
-.vp{width:100%;overflow:hidden;position:relative}
-.track{display:grid;grid-template-columns:repeat(3,100%);width:100%;transform:translate3d(-100%,0,0);will-change:transform}
-.track.anim{transition:transform .25s cubic-bezier(.22,1,.36,1)}
-.slide{width:100%;min-width:0;overflow:hidden}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:70px;gap:4px;width:100%}
-.grid.all{grid-auto-rows:98px}
-.cell{border:1px solid var(--off-bd);border-radius:12px;height:100%;min-width:0;padding:4px 2px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;background:var(--off-bg);overflow:hidden}
-.cell.empty{border:none;background:transparent;cursor:default}
-.c-day{background:var(--day-bg);border-color:var(--day-bd);color:var(--day-tx)}
-.c-eve{background:var(--eve-bg);border-color:var(--eve-bd);color:var(--eve-tx)}
-.c-night{background:var(--night-bg);border-color:var(--night-bd);color:var(--night-tx)}
-.c-off{background:var(--off-bg);border-color:var(--off-bd);color:var(--off-tx)}
-.c-vac{background:var(--vac-bg);border-color:var(--vac-bd);color:var(--vac-tx)}
-.c-sick{background:var(--sick-bg);border-color:var(--sick-bd);color:var(--sick-tx)}
-.cell.sel{box-shadow:inset 0 0 0 2px var(--pri);border-color:var(--pri);z-index:2}
-.c-night.sel{box-shadow:inset 0 0 0 2px #8cd0bc;border-color:#8cd0bc}
-.cell.rng{box-shadow:inset 0 0 0 2px #d9534f}
-.c-head{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
-.c-num{font-size:13px;font-weight:800;line-height:1}
-.c-off .c-num{color:var(--off-num)}
-.c-off.wknd .c-num{color:#d9534f}
-.c-night .c-num{color:#ffffff}
-.badges{display:flex;align-items:center;gap:2px}
-.s-ico{font-size:10.5px;line-height:1;opacity:.88}
-.b-today{font-size:7.5px;font-weight:800;padding:1px 4px;border-radius:999px;background:#d9534f;color:#fff}
-.b-swap{font-size:8px;font-weight:900;padding:1px 4px;border-radius:999px;background:var(--surf);color:var(--text);border:1px solid var(--outline)}
-.b-note{width:5px;height:5px;border-radius:50%;background:#f59e0b;display:inline-block}
-.c-body{text-align:center;line-height:1.1;padding-bottom:1px}
-.c-code{font-size:11.5px;font-weight:800;display:block;letter-spacing:-.2px}
-.c-lbl{font-size:9px;font-weight:600;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
-.c-night .c-lbl{color:var(--night-sub)}
-.mini-list{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;margin-top:2px}
-.m-row{display:flex;justify-content:space-between;padding:1.5px 2px;border-radius:5px;font-weight:800;font-size:8.5px;white-space:nowrap;letter-spacing:-.2px}
-.m-day{background:var(--day-bg);color:var(--day-tx)}
-.m-eve{background:var(--eve-bg);color:var(--eve-tx)}
-.m-night{background:var(--night-bg);color:var(--night-tx)}
-.sec-title{font-size:14.5px;font-weight:800;margin:0 0 9px;user-select:none}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
-.st-box{background:var(--surf-2);padding:9px 2px;border-radius:14px;border:1px solid var(--outline)}
-.st-box.hi{background:var(--night-bg);border-color:var(--night-bd)}
-.st-box.hi .st-v{color:var(--night-tx)}
-.st-box.hi .st-l{color:var(--night-sub)}
-.st-v{font-size:16.5px;font-weight:800}
-.st-l{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
-.f-list{display:flex;flex-direction:column;gap:8px}
-.f-empty{font-size:12.5px;color:var(--muted);background:var(--surf-2);padding:10px 12px;border-radius:14px;border:1px dashed var(--outline)}
-.f-card{background:var(--surf-2);border:1px solid var(--outline);border-radius:14px;padding:9px 11px}
-.f-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px;font-weight:800}
-.f-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pri-c);color:var(--pri-on-c)}
-.f-sub{font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{border:1px solid var(--outline);background:var(--surf);color:var(--text);border-radius:10px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.chip:active{background:var(--pri-c)}
-.ctag{font-size:10px;padding:1px 5px;border-radius:5px;font-weight:800}
-.ct-day{background:var(--day-bg);color:var(--day-tx)}
-.ct-eve{background:var(--eve-bg);color:var(--eve-tx)}
-.ct-night{background:var(--night-bg);color:var(--night-tx)}
-.pair-banner{display:none;background:var(--eve-bg);border:1px solid var(--eve-bd);border-radius:12px;padding:8px 11px;margin-bottom:8px;justify-content:space-between;align-items:center;gap:8px}
-.pair-banner.show{display:flex}
-.pair-txt{font-size:12px;font-weight:700;color:var(--eve-tx)}
-.pair-cancel{background:#d9534f;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
-.m-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px;user-select:none}
-.m-btn{border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 2px;font-size:11.5px;font-weight:700;cursor:pointer}
-.m-btn.a-vac{background:var(--vac-bg);color:var(--vac-tx);border-color:var(--vac-bd)}
-.m-btn.a-sick{background:var(--sick-bg);color:var(--sick-tx);border-color:var(--sick-bd)}
-.m-btn.a-swap,.m-btn.a-rng{background:var(--pri);color:#fff;border-color:var(--pri)}
-[data-theme="dark"] .m-btn.a-swap,[data-theme="dark"] .m-btn.a-rng{color:#0c261f}
-.rng-hint{display:none;font-size:11.5px;color:var(--pri);font-weight:700;margin-bottom:8px}
-.rng-hint.open{display:block}
-.sw-pick{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:var(--surf-2);padding:6px;border-radius:12px;margin-bottom:8px;border:1px solid var(--outline);user-select:none}
-.sw-pick.open{display:grid}
-.sw-opt{border:1px solid var(--outline);background:var(--surf);color:var(--text);border-radius:9px;padding:7px 2px;font-size:11px;font-weight:700;cursor:pointer}
-.sw-opt.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
-[data-theme="dark"] .sw-opt.sel{color:#0c261f}
-.note-row{display:flex;gap:6px}
-.inp{flex:1;border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-family:inherit;outline:none}
-.inp:focus{border-color:var(--pri);background:var(--surf)}
-.clr-btn{background:var(--sick-bg);color:var(--sick-tx);border:1px solid var(--sick-bd);border-radius:12px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer}
-.det-list{display:flex;flex-direction:column;gap:5px}
-.det-item{padding:9px 12px;border-radius:12px;font-size:12.5px;font-weight:700;border:1px solid transparent}
-.d-day{background:var(--day-bg);color:var(--day-tx);border-color:var(--day-bd)}
-.d-eve{background:var(--eve-bg);color:var(--eve-tx);border-color:var(--eve-bd)}
-.d-night{background:var(--night-bg);color:var(--night-tx);border-color:var(--night-bd)}
-.d-off{background:var(--off-bg);color:var(--muted);border-color:var(--off-bd)}
-.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:11px;font-weight:700;padding:4px 0 20px;user-select:none}
-.leg-p{padding:4px 10px;border-radius:999px;border:1px solid transparent}
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;align-items:center;justify-content:center;padding:16px}
-.modal-bg.open{display:flex}
-.modal{background:var(--surf);border:1px solid var(--outline);border-radius:24px;padding:18px;width:100%;max-width:340px;box-shadow:0 16px 36px rgba(0,0,0,.3)}
-.yr-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.yr-val{font-size:18px;font-weight:800}
-.mo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
-.mo-btn{border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:9px 4px;font-size:13px;font-weight:700;cursor:pointer}
-.mo-btn.cur{background:var(--pri);color:#fff;border-color:var(--pri)}
-[data-theme="dark"] .mo-btn.cur{color:#0c261f}
-</style>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div class="wrap">
+  <div class="top">
+    <div class="title">График смен</div>
+    <div class="top-acts">
+      <button class="pill-btn" id="bInstall" style="display:none">Установить</button>
+      <button class="icon-btn" id="bTheme" title="Сменить тему">☾</button>
+      <button class="pill-btn" id="bToday">Сегодня</button>
+    </div>
+  </div>
+  <div class="sub-bar">
+    <button class="my-b-btn" id="bMyBrig">Моя: Бр. 1 ▾</button>
+    <div class="vac-pill" id="vacPill" style="display:none"></div>
+  </div>
+  <div class="tabs" id="bTabs">
+    <button class="tab" data-b="1">Бр. 1</button>
+    <button class="tab" data-b="2">Бр. 2</button>
+    <button class="tab" data-b="3">Бр. 3</button>
+    <button class="tab" data-b="4">Бр. 4</button>
+    <button class="tab" data-b="5">Бр. 5</button>
+    <button class="tab" data-b="all">Все</button>
+  </div>
+  <div class="card nav">
+    <button class="nav-arr" id="bPrev">←</button>
+    <div class="nav-mid" id="bPick">
+      <div class="nav-m" id="mLabel">Декабрь 2026 ▾</div>
+      <div class="nav-sub">нажмите для выбора или свайпайте</div>
+    </div>
+    <button class="nav-arr" id="bNext">→</button>
+  </div>
   <div class="card">
-    <div class="top-bar">
-      <h1>График смен</h1>
-      <div class="top-acts">
-        <button class="inst-btn" id="instBtn">Установить</button>
-        <button class="icon-btn" id="themeBtn" title="Светлая / Ночная тема">☾</button>
-        <button class="pill-btn" id="todayBtn">Сегодня</button>
-      </div>
+    <div class="dow">
+      <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div class="wk">Сб</div><div class="wk">Вс</div>
     </div>
-    <div class="brig-grid" id="brigSel">
-      <button class="brig-btn active" data-b="1">Бр. 1</button>
-      <button class="brig-btn" data-b="2">Бр. 2</button>
-      <button class="brig-btn" data-b="3">Бр. 3</button>
-      <button class="brig-btn" data-b="4">Бр. 4</button>
-      <button class="brig-btn" data-b="5">Бр. 5</button>
-      <button class="brig-btn" data-b="all">Все</button>
-    </div>
-  </div>
-
-  <div class="card nav-bar">
-    <button class="nav-arrow" id="prevMo">←</button>
-    <button class="month-btn" id="openJump" title="Быстрый выбор месяца и года">
-      <div class="month-lbl" id="moTitle">Декабрь 2026 ▾</div>
-      <div class="month-sub">нажмите для выбора или свайпайте</div>
-    </button>
-    <button class="nav-arrow" id="nextMo">→</button>
-  </div>
-
-  <div class="card cal-box" id="calBox">
-    <div class="wkdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
     <div class="vp" id="vp">
       <div class="track" id="track">
         <div class="slide"><div class="grid" id="gPrev"></div></div>
@@ -192,24 +52,21 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
       </div>
     </div>
   </div>
-
-  <div class="card" id="statsBox">
-    <h2 class="sec-title" id="statsTitle">Итоги за месяц</h2>
+  <div class="card" id="statsCard">
+    <div class="sec-t" id="statsTitle">Итоги за месяц</div>
     <div class="stats" id="statsGrid"></div>
   </div>
-
-  <div class="card" id="finderBox">
-    <h2 class="sec-title" id="finderTitle">Подбор подмены</h2>
-    <div class="f-list" id="finderList"></div>
+  <div class="card" id="swapCard">
+    <div class="sec-t" id="swapTitle">Подбор подмены</div>
+    <div class="swap-list" id="swapList"></div>
   </div>
-
-  <div class="card" id="marksBox">
-    <h2 class="sec-title" id="marksTitle">Отметка на выбранный день</h2>
+  <div class="card" id="markCard">
+    <div class="sec-t" id="markTitle">Отметка на выбранный день</div>
     <div class="pair-banner" id="pairBanner">
-      <div class="pair-txt" id="pairTxt">Связанная подмена</div>
-      <button class="pair-cancel" id="pairCancelBtn">Отменить пару</button>
+      <span id="pairText">Связанная подмена</span>
+      <button class="pair-cancel" id="bUnpair">Отменить пару</button>
     </div>
-    <div class="m-btns">
+    <div class="m-row-btns" id="mainBtns">
       <button class="m-btn" id="bVac">Отпуск</button>
       <button class="m-btn" id="bSick">Больничный</button>
       <button class="m-btn" id="bSwap">Подмена</button>
@@ -217,509 +74,63 @@ h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
     </div>
     <div class="rng-hint" id="rngHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
     <div class="sw-pick" id="swPick">
-      <button class="sw-opt" data-s="day">08–16 День</button>
-      <button class="sw-opt" data-s="eve">16–24 Вечер</button>
-      <button class="sw-opt" data-s="night">00–08 Ночь</button>
-      <button class="sw-opt" data-s="off">Выходной</button>
+      <button class="sw-opt" data-sw="day">08–16 День</button>
+      <button class="sw-opt" data-sw="eve">16–24 Вечер</button>
+      <button class="sw-opt" data-sw="night">00–08 Ночь</button>
+      <button class="sw-opt" data-sw="off">Выходной</button>
     </div>
-    <div class="note-row">
-      <input type="text" class="inp" id="noteInp" placeholder="Заметка к дню...">
-      <button class="clr-btn" id="clrBtn">Сброс</button>
+    <div class="note-box">
+      <input class="note-inp" id="noteInp" placeholder="Заметка к дню...">
+      <button class="m-btn" id="bClr">Сброс</button>
     </div>
   </div>
-
   <div class="card">
-    <h2 class="sec-title" id="detTitle">Штатная расстановка</h2>
+    <div class="sec-t" id="detTitle">Штатная расстановка</div>
     <div class="det-list" id="detList"></div>
   </div>
-
-  <div class="legend">
-    <span class="leg-p" style="background:var(--day-bg);color:var(--day-tx);border-color:var(--day-bd)">☀ 08–16 День</span>
-    <span class="leg-p" style="background:var(--eve-bg);color:var(--eve-tx);border-color:var(--eve-bd)">16–24 Вечер</span>
-    <span class="leg-p" style="background:var(--night-bg);color:var(--night-tx);border-color:var(--night-bd)">☾ 00–08 Ночь</span>
-    <span class="leg-p" style="background:var(--vac-bg);color:var(--vac-tx);border-color:var(--vac-bd)">Отпуск</span>
-    <span class="leg-p" style="background:var(--sick-bg);color:var(--sick-tx);border-color:var(--sick-bd)">Больничный</span>
-    <span class="leg-p" style="background:var(--off-bg);color:var(--off-tx);border-color:var(--off-bd)">Выходной</span>
-  </div>
 </div>
 
-<div class="modal-bg" id="jumpModal">
+<div class="modal-bg" id="pickerModal">
   <div class="modal">
-    <div class="yr-bar">
-      <button class="nav-arrow" id="yrPrev">←</button>
-      <div class="yr-val" id="yrVal">2026</div>
-      <button class="nav-arrow" id="yrNext">→</button>
+    <div class="yr-row">
+      <button class="nav-arr" id="yPrev">←</button>
+      <div class="yr-lbl" id="yLbl">2026</div>
+      <button class="nav-arr" id="yNext">→</button>
     </div>
     <div class="mo-grid" id="moGrid"></div>
-    <button class="pill-btn" style="width:100%" id="closeJump">Закрыть</button>
+    <button class="pill-btn" style="width:100%" id="closePick">Закрыть</button>
   </div>
 </div>
 
-<script>
-const BASE_UTC=Date.UTC(2026,11,1),DAY_MS=86400000;
-const OFFSETS={1:2,2:6,3:8,4:4,5:0};
-const CYCLE=[
-  {code:'16–24',lbl:'Вечер 1',full:'16:00–24:00 (1-й вечер)',t:'eve',h:8,nh:2,s:16,e:24},
-  {code:'16–24',lbl:'Вечер 2',full:'16:00–24:00 (2-й вечер)',t:'eve',h:8,nh:2,s:16,e:24},
-  {code:'Вых',lbl:'Вых.',full:'Выходной (после 16–24)',t:'off',h:0,nh:0,s:null,e:null},
-  {code:'08–16',lbl:'День 1',full:'08:00–16:00 (1-й день)',t:'day',h:8,nh:0,s:8,e:16},
-  {code:'08–16',lbl:'День 2',full:'08:00–16:00 (2-й день)',t:'day',h:8,nh:0,s:8,e:16},
-  {code:'Вых',lbl:'Вых.',full:'Выходной (после 08–16, перед ночью)',t:'off',h:0,nh:0,s:null,e:null},
-  {code:'00–08',lbl:'Ночь 1',full:'00:00–08:00 (1-я ночь)',t:'night',h:8,nh:8,s:0,e:8},
-  {code:'00–08',lbl:'Ночь 2',full:'00:00–08:00 (2-я ночь + отсыпной)',t:'night',h:8,nh:8,s:0,e:8},
-  {code:'Вых',lbl:'Вых. 1',full:'Выходной (1-й после ночи)',t:'off',h:0,nh:0,s:null,e:null},
-  {code:'Вых',lbl:'Вых. 2',full:'Выходной (2-й после ночи)',t:'off',h:0,nh:0,s:null,e:null}
-];
-const SWAPS={
-  day:{code:'08–16',lbl:'Подмена',t:'day',h:8,nh:0,s:8,e:16},
-  eve:{code:'16–24',lbl:'Подмена',t:'eve',h:8,nh:2,s:16,e:24},
-  night:{code:'00–08',lbl:'Подмена',t:'night',h:8,nh:8,s:0,e:8},
-  off:{code:'Вых',lbl:'Отгул',t:'off',h:0,nh:0,s:null,e:null}
-};
-const MO_RU=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const MO_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const T_CODE={day:'day',eve:'eve',night:'night'};
+<div class="modal-bg" id="myBrigModal">
+  <div class="modal">
+    <h3 style="margin:0 0 6px;font-size:16px">Выберите вашу бригаду</h3>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.4">К ней привязываются ваши отпуска и подмены. При переводе в другую бригаду все отметки переедут автоматически.</p>
+    <div class="mb-grid" id="mbGrid">
+      <button class="mb-opt" data-mb="1">Бригада 1</button>
+      <button class="mb-opt" data-mb="2">Бригада 2</button>
+      <button class="mb-opt" data-mb="3">Бригада 3</button>
+      <button class="mb-opt" data-mb="4">Бригада 4</button>
+      <button class="mb-opt" data-mb="5">Бригада 5</button>
+    </div>
+    <button class="pill-btn" style="width:100%;margin-top:10px" id="closeMb">Закрыть</button>
+  </div>
+</div>
 
-let curB='1',theme='light',marks={};
-try{
-  const sb=localStorage.getItem('sc_b');
-  if(sb==='all'||['1','2','3','4','5'].includes(sb))curB=sb;
-}catch(e){}
-try{
-  const st=localStorage.getItem('sc_theme');
-  if(st==='dark'||st==='light')theme=st;
-}catch(e){}
-try{
-  const raw=JSON.parse(localStorage.getItem('sc_marks')||'{}');
-  if(raw&&typeof raw==='object'&&!Array.isArray(raw))marks=raw;
-}catch(e){}
+<div class="modal-bg" id="whatsNewModal">
+  <div class="modal">
+    <h3 style="margin:0 0 8px;font-size:16px">Что нового в версии 4.0</h3>
+    <ul style="margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45">
+      <li>Выбор <b>«Моя бригада»</b> с переносом отметок при переводе</li>
+      <li>Свежий голубой цвет для Отпуска и счётчик дней до отдыха</li>
+      <li>Праздники РБ и даты завода (★) + норма часов в итогах</li>
+      <li>Подробные подписи выходных и защита парных подмен</li>
+    </ul>
+    <button class="pill-btn" style="width:100%" id="closeWn">Понятно</button>
+  </div>
+</div>
 
-function applyTheme(){
-  document.documentElement.setAttribute('data-theme',theme);
-  document.getElementById('themeBtn').innerHTML=theme==='dark'?'☀':'☾';
-  const mt=document.getElementById('metaTheme');
-  if(mt)mt.setAttribute('content',theme==='dark'?'#111417':'#f8f9fa');
-}
-document.getElementById('themeBtn').onclick=()=>{
-  theme=theme==='dark'?'light':'dark';
-  try{localStorage.setItem('sc_theme',theme)}catch(e){}
-  applyTheme();
-};
-applyTheme();
-
-const saveMarks=()=>{try{localStorage.setItem('sc_marks',JSON.stringify(marks))}catch(e){}};
-const dKey=(b,y,m,d)=>`b${b}_${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-const parseKey=k=>{
-  const m=/^b([1-5])_(\d{4})-(\d{2})-(\d{2})$/.exec(k);
-  return m?{b:parseInt(m[1],10),y:parseInt(m[2],10),m:parseInt(m[3],10)-1,d:parseInt(m[4],10)}:null;
-};
-const getBNum=()=>curB==='all'?null:parseInt(curB,10);
-
-const now=new Date();
-let vY=now.getFullYear(),vM=now.getMonth();
-try{
-  const sy=parseInt(localStorage.getItem('sc_vy'),10),sm=parseInt(localStorage.getItem('sc_vm'),10);
-  if(!isNaN(sy)&&!isNaN(sm)&&sm>=0&&sm<=11){vY=sy;vM=sm}
-}catch(e){}
-let selD=new Date(vY,vM,Math.min(now.getDate(),new Date(vY,vM+1,0).getDate()));
-let modalY=vY,rngStart=null,rngTouched=false,isAnim=false;
-
-function saveView(){
-  try{localStorage.setItem('sc_vy',String(vY));localStorage.setItem('sc_vm',String(vM))}catch(e){}
-}
-
-function normSel(){
-  const maxD=new Date(vY,vM+1,0).getDate();
-  selD=new Date(vY,vM,Math.min(selD.getDate(),maxD));
-}
-
-function adjMo(y,m,delta){
-  let nm=m+delta,ny=y;
-  if(nm<0){nm=11;ny--}if(nm>11){nm=0;ny++}
-  return{y:ny,m:nm};
-}
-
-function baseShift(b,y,m,d){
-  const diff=Math.round((Date.UTC(y,m,d)-BASE_UTC)/DAY_MS);
-  return CYCLE[(((diff+OFFSETS[b])%10)+10)%10];
-}
-
-function effShift(b,y,m,d){
-  const base=baseShift(b,y,m,d),mk=marks[dKey(b,y,m,d)];
-  if(!mk||typeof mk!=='object')return{...base,cust:false,mk:null};
-  if(mk.st==='vac')return{code:'Отпуск',lbl:'Отпуск',t:'vac',h:0,nh:0,s:null,e:null,cust:true,mk};
-  if(mk.st==='sick')return{code:'Больн.',lbl:'Больничный',t:'sick',h:0,nh:0,s:null,e:null,cust:true,mk};
-  if(mk.st==='swap'&&mk.sw&&SWAPS[mk.sw]){
-    const sw=SWAPS[mk.sw];
-    return{code:sw.code,lbl:mk.pairLbl||sw.lbl,t:sw.t,h:sw.h,nh:sw.nh,s:sw.s,e:sw.e,cust:true,mk};
-  }
-  return{...base,cust:Boolean(mk.note),mk};
-}
-
-function canWork16(b,y,m,d,target,useEff){
-  const fn=(yy,mm,dd)=>useEff?effShift(b,yy,mm,dd):baseShift(b,yy,mm,dd);
-  const cur=fn(y,m,d);
-  if(cur.h>0||cur.t==='vac'||cur.t==='sick')return false;
-  const p=new Date(y,m,d-1),n=new Date(y,m,d+1);
-  const ps=fn(p.getFullYear(),p.getMonth(),p.getDate());
-  const ns=fn(n.getFullYear(),n.getMonth(),n.getDate());
-  if(ps.h>0&&ps.e!==null&&(24-ps.e)+target.s<16)return false;
-  if(ns.h>0&&ns.s!==null&&(24-target.e)+ns.s<16)return false;
-  return true;
-}
-
-function findSwaps(myB,y,m,d){
-  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  if(new Date(y,m,d).getTime()<t0)return{err:'Прошедшая дата — подбор подмен доступен с сегодняшнего дня.'};
-  const myS=effShift(myB,y,m,d);
-  if(myS.h===0)return{err:'В этот день у вас нет рабочей смены.'};
-  const res=[];
-  for(let ob=1;ob<=5;ob++){
-    if(ob===myB)continue;
-    if(!canWork16(ob,y,m,d,myS,false))continue;
-    const pay=[];
-    for(let off=-14;off<=21;off++){
-      if(off===0)continue;
-      const pd=new Date(y,m,d+off);
-      if(pd.getTime()<t0)continue;
-      const py=pd.getFullYear(),pm=pd.getMonth(),pdd=pd.getDate();
-      if(py!==y||pm!==m)continue;
-      const obs=baseShift(ob,py,pm,pdd);
-      if(obs.h>0&&canWork16(myB,py,pm,pdd,obs,true)){
-        pay.push({y:py,m:pm,d:pdd,s:obs});
-      }
-    }
-    res.push({ob,pay});
-  }
-  return{myS,res};
-}
-
-function clearMark(k){
-  const mk=marks[k];
-  if(mk&&mk.pair){
-    const pk=mk.pair;
-    delete marks[k];
-    if(marks[pk]&&marks[pk].pair===k)delete marks[pk];
-  }else{
-    delete marks[k];
-  }
-}
-
-function applyPair(myB,ob,offY,offM,offD,payY,payM,payD,myT,obT){
-  if(offY!==payY||offM!==payM)return;
-  const kOff=dKey(myB,offY,offM,offD),kPay=dKey(myB,payY,payM,payD);
-  const exPay=marks[kPay];
-  if(exPay&&(exPay.st==='vac'||exPay.st==='sick'||exPay.pair)){
-    if(!confirm('На день отработки уже стоит отметка ('+(exPay.st==='vac'?'Отпуск':exPay.st==='sick'?'Больничный':'Подмена')+'). Заменить её?'))return;
-  }
-  clearMark(kOff);clearMark(kPay);
-  const fOff=`${String(offD).padStart(2,'0')}.${String(offM+1).padStart(2,'0')}`;
-  const fPay=`${String(payD).padStart(2,'0')}.${String(payM+1).padStart(2,'0')}`;
-  marks[kOff]={st:'swap',sw:'off',pair:kPay,pairLbl:`За Бр.${ob} (${fPay})`,note:`Подмена с Бр.${ob}: отгул, отработка ${fPay}`};
-  marks[kPay]={st:'swap',sw:obT,pair:kOff,pairLbl:`За Бр.${ob} (${fOff})`,note:`Подмена за Бр.${ob} (за ${fOff})`};
-  saveMarks();
-  selD=new Date(payY,payM,payD);
-  render();
-}
-
-function buildGrid(el,y,m,isCurr){
-  el.innerHTML='';
-  const isAll=curB==='all';
-  el.className='grid'+(isAll?' all':'');
-  const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
-  const lead=(first.getDay()+6)%7;
-  for(let i=0;i<lead;i++){const e=document.createElement('div');e.className='cell empty';el.appendChild(e)}
-  const tY=now.getFullYear(),tM=now.getMonth(),tD=now.getDate();
-  const sY=selD.getFullYear(),sM=selD.getMonth(),sD=selD.getDate();
-  const r1=rngStart?rngStart.getTime():null;
-  const r2=rngStart&&rngTouched?selD.getTime():null;
-  const rMin=r1!==null&&r2!==null?Math.min(r1,r2):null;
-  const rMax=r1!==null&&r2!==null?Math.max(r1,r2):null;
-
-  for(let d=1;d<=days;d++){
-    const c=document.createElement('div');
-    const dow=(lead+d-1)%7,isWknd=dow>=5;
-    const isTod=y===tY&&m===tM&&d===tD;
-    const isSel=isCurr&&y===sY&&m===sM&&d===sD;
-    const dtMs=new Date(y,m,d).getTime();
-    const inRng=rMin!==null&&dtMs>=rMin&&dtMs<=rMax;
-
-    if(isAll){
-      c.className='cell c-off'+(isWknd?' wknd':'')+(isSel?' sel':'')+(inRng?' rng':'');
-      let h=`<div class="c-head"><span class="c-num">${d}</span><div class="badges">${isTod?'<span class="b-today">сег</span>':''}</div></div><div class="mini-list">`;
-      for(let b=1;b<=5;b++){
-        const s=baseShift(b,y,m,d);
-        if(s.h>0)h+=`<div class="m-row m-${s.t}"><span>Б${b}</span><span>${s.code}</span></div>`;
-      }
-      c.innerHTML=h+'</div>';
-    }else{
-      const b=getBNum(),s=effShift(b,y,m,d);
-      const hasSwap=s.mk&&s.mk.st==='swap'&&SWAPS[s.mk.sw];
-      const hasNote=Boolean(s.mk&&s.mk.note);
-      c.className=`cell c-${s.t}`+(isWknd?' wknd':'')+(isSel?' sel':'')+(inRng?' rng':'');
-      const ico=s.t==='day'?'☀':(s.t==='night'?'☾':'');
-      c.innerHTML=`<div class="c-head"><span class="c-num">${d}</span><div class="badges">${hasNote?'<span class="b-note"></span>':''}${hasSwap?'<span class="b-swap">⇄</span>':''}${ico?`<span class="s-ico">${ico}</span>`:''}${isTod?'<span class="b-today">сег</span>':''}</div></div><div class="c-body"><span class="c-code">${s.code}</span><span class="c-lbl">${s.lbl}</span></div>`;
-    }
-    if(isCurr){
-      c.onclick=()=>{
-        if(wasDrag){wasDrag=false;return}
-        selD=new Date(y,m,d);
-        if(rngStart)rngTouched=true;
-        render();
-      };
-    }
-    el.appendChild(c);
-  }
-}
-
-function renderStats(){
-  const box=document.getElementById('statsBox');
-  if(curB==='all'){box.style.display='none';return}
-  box.style.display='block';
-  const b=getBNum(),days=new Date(vY,vM+1,0).getDate();
-  let sh=0,hrs=0,nhrs=0,off=0;
-  for(let d=1;d<=days;d++){
-    const s=effShift(b,vY,vM,d);
-    if(s.h>0){sh++;hrs+=s.h;nhrs+=s.nh}else off++;
-  }
-  document.getElementById('statsTitle').textContent=`Итоги — Бригада ${b} (${MO_RU[vM]} ${vY})`;
-  document.getElementById('statsGrid').innerHTML=`
-    <div class="st-box"><div class="st-v">${sh}</div><div class="st-l">Смен</div></div>
-    <div class="st-box"><div class="st-v">${hrs} ч</div><div class="st-l">Всего часов</div></div>
-    <div class="st-box hi"><div class="st-v">${nhrs} ч</div><div class="st-l">Ночных (8+2)</div></div>
-    <div class="st-box"><div class="st-v">${off}</div><div class="st-l">Вых/Отп/Бол</div></div>`;
-}
-
-function renderFinder(){
-  const box=document.getElementById('finderBox');
-  if(curB==='all'){box.style.display='none';return}
-  box.style.display='block';
-  const b=getBNum(),y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  document.getElementById('finderTitle').textContent=`Подбор подмены — ${d} ${MO_GEN[m]}`;
-  const out=findSwaps(b,y,m,d),list=document.getElementById('finderList');
-  if(out.err){list.innerHTML=`<div class="f-empty">${out.err}</div>`;return}
-  if(!out.res.length){list.innerHTML=`<div class="f-empty">Ни одна бригада не может выйти за вас без нарушения 16-часового отдыха.</div>`;return}
-  list.innerHTML=out.res.map(r=>{
-    const chips=r.pay.length?r.pay.map(p=>`<button class="chip" onclick="applyPair(${b},${r.ob},${y},${m},${d},${p.y},${p.m},${p.d},'${out.myS.t}','${p.s.t}')">${String(p.d).padStart(2,'0')}.${String(p.m+1).padStart(2,'0')} <span class="ctag ct-${p.s.t}">${p.s.code}</span></button>`).join(''):`<span style="font-size:11.5px;color:var(--muted)">Нет удобных смен для отработки в этом месяце</span>`;
-    return `<div class="f-card"><div class="f-top"><span>Бригада ${r.ob} может выйти за вас</span><span class="f-tag">${out.myS.code}</span></div><div class="f-sub">Нажмите дату отработки за Бр.${r.ob} в ${MO_RU[m].toLowerCase()}:</div><div class="chips">${chips}</div></div>`;
-  }).join('');
-}
-
-function renderMarks(){
-  const box=document.getElementById('marksBox');
-  if(curB==='all'){box.style.display='none';return}
-  box.style.display='block';
-  const b=getBNum(),y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  const k=dKey(b,y,m,d),mk=marks[k]||{};
-  document.getElementById('marksTitle').textContent=`Отметка — ${d} ${MO_GEN[m]} ${y}`;
-  const pb=document.getElementById('pairBanner');
-  const isPair=Boolean(mk.pair);
-  if(isPair){
-    pb.classList.add('show');
-    document.getElementById('pairTxt').textContent=mk.note||'Связанная подмена';
-  }else pb.classList.remove('show');
-  document.getElementById('bVac').className='m-btn'+(mk.st==='vac'?' a-vac':'');
-  document.getElementById('bSick').className='m-btn'+(mk.st==='sick'?' a-sick':'');
-  document.getElementById('bSwap').className='m-btn'+(mk.st==='swap'?' a-swap':'');
-  document.getElementById('bRng').className='m-btn'+(rngStart?' a-rng':'');
-  document.getElementById('rngHint').className='rng-hint'+(rngStart?' open':'');
-  const sp=document.getElementById('swPick');
-  if(mk.st==='swap'&&!isPair){
-    sp.classList.add('open');
-    sp.querySelectorAll('.sw-opt').forEach(o=>o.classList.toggle('sel',o.dataset.s===mk.sw));
-  }else sp.classList.remove('open');
-  document.getElementById('noteInp').value=mk.note||'';
-}
-
-function renderDet(){
-  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  document.getElementById('detTitle').textContent=`Штатная расстановка — ${d} ${MO_GEN[m]} ${y}`;
-  let h='';
-  for(let b=1;b<=5;b++){
-    const s=effShift(b,y,m,d);
-    const cls=s.t==='day'?'d-day':(s.t==='eve'?'d-eve':(s.t==='night'?'d-night':'d-off'));
-    const desc=s.cust?`${s.code} (${s.lbl})`:s.full;
-    const nt=s.mk&&s.mk.note&&!s.mk.pair?` — ${s.mk.note}`:'';
-    h+=`<div class="det-item ${cls}">Бригада ${b}: ${desc}${nt}</div>`;
-  }
-  document.getElementById('detList').innerHTML=h;
-}
-
-function render(){
-  normSel();
-  saveView();
-  document.getElementById('moTitle').textContent=`${MO_RU[vM]} ${vY} ▾`;
-  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
-  buildGrid(document.getElementById('gPrev'),p.y,p.m,false);
-  buildGrid(document.getElementById('gCurr'),vY,vM,true);
-  buildGrid(document.getElementById('gNext'),n.y,n.m,false);
-  renderStats();renderFinder();renderMarks();renderDet();
-}
-
-document.querySelectorAll('.brig-btn').forEach(btn=>{
-  btn.classList.toggle('active',btn.dataset.b===curB);
-  btn.onclick=()=>{
-    curB=btn.dataset.b;rngStart=null;rngTouched=false;
-    try{localStorage.setItem('sc_b',curB)}catch(e){}
-    document.querySelectorAll('.brig-btn').forEach(x=>x.classList.toggle('active',x===btn));
-    render();
-  };
-});
-
-function goMo(delta){
-  if(isAnim)return;
-  isAnim=true;
-  const tr=document.getElementById('track');
-  tr.classList.add('anim');
-  tr.style.transform=`translate3d(${delta>0?-200:0}%,0,0)`;
-  setTimeout(()=>{
-    const nxt=adjMo(vY,vM,delta);
-    vY=nxt.y;vM=nxt.m;
-    tr.classList.remove('anim');
-    tr.style.transform='translate3d(-100%,0,0)';
-    isAnim=false;
-    render();
-  },250);
-}
-document.getElementById('prevMo').onclick=()=>goMo(-1);
-document.getElementById('nextMo').onclick=()=>goMo(1);
-document.getElementById('todayBtn').onclick=()=>{
-  vY=now.getFullYear();vM=now.getMonth();
-  selD=new Date(vY,vM,now.getDate());
-  rngStart=null;rngTouched=false;
-  render();
-};
-
-const vp=document.getElementById('vp'),tr=document.getElementById('track');
-let sx=0,sy=0,dx=0,drag=false,horiz=null,wasDrag=false;
-vp.addEventListener('touchstart',e=>{
-  if(isAnim||e.touches.length!==1)return;
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;drag=true;horiz=null;wasDrag=false;
-  tr.classList.remove('anim');
-},{passive:true});
-vp.addEventListener('touchmove',e=>{
-  if(!drag)return;
-  const cx=e.touches[0].clientX-sx,cy=e.touches[0].clientY-sy;
-  if(horiz===null&&(Math.abs(cx)>8||Math.abs(cy)>8))horiz=Math.abs(cx)>Math.abs(cy);
-  if(horiz){
-    dx=cx;wasDrag=true;
-    tr.style.transform=`translate3d(calc(-100% + ${dx}px),0,0)`;
-  }
-},{passive:true});
-vp.addEventListener('touchend',()=>{
-  if(!drag)return;
-  drag=false;
-  if(horiz&&Math.abs(dx)>vp.clientWidth*0.22){
-    goMo(dx<0?1:-1);
-  }else{
-    tr.classList.add('anim');
-    tr.style.transform='translate3d(-100%,0,0)';
-  }
-  dx=0;horiz=null;
-});
-
-function applyStatus(st){
-  if(curB==='all')return;
-  const b=getBNum();
-  if(rngStart){
-    const t1=rngStart.getTime(),t2=selD.getTime();
-    const a=Math.min(t1,t2),z=Math.max(t1,t2);
-    let hasPairs=false;
-    for(let t=a;t<=z;t+=DAY_MS){
-      const dt=new Date(t),k=dKey(b,dt.getFullYear(),dt.getMonth(),dt.getDate());
-      if(marks[k]&&marks[k].pair){hasPairs=true;break}
-    }
-    if(hasPairs&&!confirm('В выбранном периоде есть связанная подмена. Заменить её?'))return;
-    for(let t=a;t<=z;t+=DAY_MS){
-      const dt=new Date(t);
-      const k=dKey(b,dt.getFullYear(),dt.getMonth(),dt.getDate());
-      clearMark(k);
-      marks[k]={st};
-    }
-    rngStart=null;rngTouched=false;saveMarks();render();return;
-  }
-  const k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate());
-  const cur=marks[k]||{};
-  if(cur.st===st&&!cur.pair){clearMark(k)}
-  else{
-    if(cur.pair&&!confirm('На этот день стоит связанная подмена. Отменить пару и поставить новую отметку?'))return;
-    clearMark(k);
-    marks[k]=st==='swap'?{st:'swap',sw:T_CODE[baseShift(b,selD.getFullYear(),selD.getMonth(),selD.getDate()).t]||'day',note:cur.note||''}:{st,note:cur.note||''};
-  }
-  saveMarks();render();
-}
-document.getElementById('bVac').onclick=()=>applyStatus('vac');
-document.getElementById('bSick').onclick=()=>applyStatus('sick');
-document.getElementById('bSwap').onclick=()=>{rngStart=null;rngTouched=false;applyStatus('swap')};
-document.getElementById('bRng').onclick=()=>{
-  if(rngStart){rngStart=null;rngTouched=false}
-  else{rngStart=new Date(selD.getFullYear(),selD.getMonth(),selD.getDate());rngTouched=false}
-  render();
-};
-document.querySelectorAll('.sw-opt').forEach(o=>{
-  o.onclick=()=>{
-    if(curB==='all')return;
-    const b=getBNum(),k=dKey(b,selD.getFullYear(),selD.getMonth(),selD.getDate());
-    if(marks[k]&&marks[k].pair)return;
-    marks[k]={...(marks[k]||{}),st:'swap',sw:o.dataset.s};
-    saveMarks();render();
-  };
-});
-document.getElementById('pairCancelBtn').onclick=()=>{
-  if(curB==='all')return;
-  clearMark(dKey(getBNum(),selD.getFullYear(),selD.getMonth(),selD.getDate()));
-  saveMarks();render();
-};
-document.getElementById('noteInp').oninput=e=>{
-  if(curB==='all')return;
-  const b=getBNum(),y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
-  const k=dKey(b,y,m,d),v=e.target.value;
-  if(!v&&(!marks[k]||!marks[k].st))delete marks[k];
-  else marks[k]={...(marks[k]||{}),note:v};
-  saveMarks();
-  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
-  buildGrid(document.getElementById('gPrev'),p.y,p.m,false);
-  buildGrid(document.getElementById('gCurr'),vY,vM,true);
-  buildGrid(document.getElementById('gNext'),n.y,n.m,false);
-  renderStats();renderFinder();renderDet();
-};
-document.getElementById('clrBtn').onclick=()=>{
-  if(curB==='all')return;
-  clearMark(dKey(getBNum(),selD.getFullYear(),selD.getMonth(),selD.getDate()));
-  rngStart=null;rngTouched=false;saveMarks();render();
-};
-
-const jm=document.getElementById('jumpModal');
-function renderModal(){
-  document.getElementById('yrVal').textContent=modalY;
-  document.getElementById('moGrid').innerHTML=MO_RU.map((nm,idx)=>`<button class="mo-btn${modalY===vY&&idx===vM?' cur':''}" data-m="${idx}">${nm}</button>`).join('');
-  document.querySelectorAll('.mo-btn').forEach(b=>{
-    b.onclick=()=>{vY=modalY;vM=parseInt(b.dataset.m,10);jm.classList.remove('open');render()};
-  });
-}
-document.getElementById('openJump').onclick=()=>{modalY=vY;renderModal();jm.classList.add('open')};
-document.getElementById('yrPrev').onclick=()=>{modalY--;renderModal()};
-document.getElementById('yrNext').onclick=()=>{modalY++;renderModal()};
-document.getElementById('closeJump').onclick=()=>jm.classList.remove('open');
-jm.onclick=e=>{if(e.target===jm)jm.classList.remove('open')};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&jm.classList.contains('open'))jm.classList.remove('open')});
-
-let defPrompt=null;
-const instBtn=document.getElementById('instBtn');
-window.addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();defPrompt=e;instBtn.style.display='inline-flex';
-});
-instBtn.onclick=async()=>{
-  if(!defPrompt)return;
-  defPrompt.prompt();
-  await defPrompt.userChoice;
-  defPrompt=null;instBtn.style.display='none';
-};
-if('serviceWorker'in navigator){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
-}
-
-render();
-</script>
+<script src="./core.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>

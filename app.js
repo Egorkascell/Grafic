@@ -1,0 +1,588 @@
+let curB = '2';
+try {
+  const savedB = localStorage.getItem('sc_b');
+  if (savedB && (['1','2','3','4','5','all'].includes(savedB))) curB = savedB;
+  else curB = String(myB);
+} catch(e) { curB = String(myB); }
+
+let vY = 2026, vM = 11, selD = new Date(2026, 11, 26);
+try {
+  const sy = parseInt(localStorage.getItem('sc_vy'), 10);
+  const sm = parseInt(localStorage.getItem('sc_vm'), 10);
+  if (!isNaN(sy) && sy >= 2020 && sy <= 2040 && !isNaN(sm) && sm >= 0 && sm <= 11) {
+    vY = sy; vM = sm;
+    selD = new Date(vY, vM, 1);
+  }
+} catch(e) {}
+
+const nowD = new Date();
+if (nowD.getFullYear() === vY && nowD.getMonth() === vM) selD = new Date(vY, vM, nowD.getDate());
+
+let rngStart = null;
+let isAnim = false;
+
+function saveNav() {
+  try {
+    localStorage.setItem('sc_b', curB);
+    localStorage.setItem('sc_vy', String(vY));
+    localStorage.setItem('sc_vm', String(vM));
+  } catch(e) {}
+}
+
+function getBNum() {
+  const n = parseInt(curB, 10);
+  return isNaN(n) ? null : n;
+}
+
+function renderTabs() {
+  document.querySelectorAll('#bTabs .tab').forEach(btn => {
+    const b = btn.dataset.b;
+    btn.classList.toggle('act', b === curB);
+    btn.classList.toggle('my-b', b === String(myB));
+  });
+  const mbBtn = document.getElementById('myBrigBtn');
+  if (mbBtn) mbBtn.textContent = 'Моя: Бр. ' + myB;
+}
+
+function renderVacBadge() {
+  const el = document.getElementById('vacCountdown');
+  if (!el) return;
+  const info = getVacCountdown();
+  if (!info) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'inline-flex';
+  if (info.type === 'active') {
+    el.textContent = 'Сейчас отпуск · осталось ' + info.days + ' дн.';
+  } else if (info.days === 0) {
+    el.textContent = 'Отпуск начинается сегодня!';
+  } else {
+    el.textContent = 'До отпуска: ' + info.days + ' дн.';
+  }
+}
+
+function buildGrid(el, y, m, isCurr) {
+  if (!el) return;
+  const isAll = (curB === 'all');
+  el.className = 'grid' + (isAll ? ' all' : '');
+  const firstDay = new Date(y, m, 1).getDay();
+  const offset = (firstDay === 0) ? 6 : firstDay - 1;
+  const daysInM = new Date(y, m + 1, 0).getDate();
+  const prevDays = new Date(y, m, 0).getDate();
+  const bNum = getBNum();
+
+  let html = '';
+  for (let i = 0; i < offset; i++) {
+    html += `<div class="cell out"><div class="c-top"><span class="d-num">${prevDays - offset + 1 + i}</span></div></div>`;
+  }
+
+  for (let d = 1; d <= daysInM; d++) {
+    const dow = new Date(y, m, d).getDay();
+    const isWknd = (dow === 0 || dow === 6);
+    const isToday = (y === nowD.getFullYear() && m === nowD.getMonth() && d === nowD.getDate());
+    const isSel = isCurr && selD && (y === selD.getFullYear() && m === selD.getMonth() && d === selD.getDate());
+    const hol = getHoliday(y, m, d);
+
+    let inRng = false;
+    if (isCurr && rngStart && selD && !rngStart.justSet) {
+      const t = new Date(y, m, d).getTime();
+      const t1 = rngStart.date.getTime();
+      const t2 = selD.getTime();
+      inRng = (t >= Math.min(t1, t2) && t <= Math.max(t1, t2));
+    }
+
+    if (isAll) {
+      let rows = '';
+      for (let b = 1; b <= 5; b++) {
+        const s = baseShift(b, y, m, d);
+        if (s.h > 0) {
+          rows += `<div class="m-row ${s.cls}"><span>Б${b}</span><span>${s.code}</span></div>`;
+        }
+      }
+      html += `<div class="cell${isToday?' today':''}${isSel?' sel':''}" data-d="${d}">
+        <div class="c-top"><span class="d-num${isWknd?' wknd':''}">${d}</span><div class="badges">${hol?'<span class="b-hol">★</span>':''}${isToday?'<span class="b-tod">сег</span>':''}</div></div>
+        <div class="mini-list">${rows}</div>
+      </div>`;
+    } else {
+      const s = effShift(bNum, y, m, d);
+      const hasNote = Boolean(s.mk && s.mk.note);
+      const isPair = Boolean(s.mk && s.mk.st === 'swap' && SWAPS[s.mk.sw]);
+      html += `<div class="cell ${s.cls}${isToday?' today':''}${isSel?' sel':''}${inRng?' rng':''}" data-d="${d}">
+        <div class="c-top"><span class="d-num${isWknd?' wknd':''}">${d}</span><div class="badges">${hol?'<span class="b-hol">★</span>':''}${isPair?'<span class="b-sw">⇄</span>':''}${hasNote?'<span class="b-note"></span>':''}${isToday?'<span class="b-tod">сег</span>':''}</div></div>
+        <div class="c-mid"><div class="c-code">${s.code}</div><div class="c-lbl">${s.lbl}</div></div>
+      </div>`;
+    }
+  }
+
+  const totalCells = offset + daysInM;
+  const rem = (7 - (totalCells % 7)) % 7;
+  for (let i = 1; i <= rem; i++) {
+    html += `<div class="cell out"><div class="c-top"><span class="d-num">${i}</span></div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderAllSlides() {
+  const prevD = new Date(vY, vM - 1, 1);
+  const nextD = new Date(vY, vM + 1, 1);
+  buildGrid(document.getElementById('gPrev'), prevD.getFullYear(), prevD.getMonth(), false);
+  buildGrid(document.getElementById('gCurr'), vY, vM, true);
+  buildGrid(document.getElementById('gNext'), nextD.getFullYear(), nextD.getMonth(), false);
+  document.getElementById('moTitle').textContent = MONTHS[vM] + ' ' + vY + ' ▾';
+}
+
+function renderStats() {
+  const stCard = document.getElementById('statsCard');
+  const bNum = getBNum();
+  if (!bNum) {
+    if (stCard) stCard.style.display = 'none';
+    return;
+  }
+  if (stCard) stCard.style.display = '';
+  document.getElementById('statsTitle').textContent = `Итоги: ${MONTHS_L[vM]} ${vY} (Бригада ${bNum})`;
+
+  const daysInM = new Date(vY, vM + 1, 0).getDate();
+  let totH = 0, workD = 0, nightH = 0, offD = 0;
+  for (let d = 1; d <= daysInM; d++) {
+    const s = effShift(bNum, vY, vM, d);
+    totH += s.h;
+    nightH += s.nh;
+    if (s.h > 0) workD++; else offD++;
+  }
+  document.getElementById('stH').textContent = totH + ' ч';
+  document.getElementById('stD').textContent = workD;
+  document.getElementById('stN').textContent = nightH + ' ч';
+  document.getElementById('stO').textContent = offD;
+
+  const normBdg = document.getElementById('normBadge');
+  const norm = (NORM_BY[vY] || [])[vM];
+  if (normBdg) {
+    if (norm) {
+      const diff = totH - norm;
+      normBdg.style.display = 'inline-block';
+      normBdg.className = 'norm-pill ' + (diff > 0 ? 'norm-plus' : diff < 0 ? 'norm-minus' : '');
+      normBdg.textContent = `Норма: ${norm} ч (${diff > 0 ? '+' : ''}${diff} ч)`;
+    } else {
+      normBdg.style.display = 'none';
+    }
+  }
+}
+
+function renderMarks() {
+  const mCard = document.getElementById('markCard');
+  const sCard = document.getElementById('swapCard');
+  const bNum = getBNum();
+  if (!bNum || !selD) {
+    if (mCard) mCard.style.display = 'none';
+    if (sCard) sCard.style.display = 'none';
+    return;
+  }
+  if (mCard) mCard.style.display = '';
+  if (sCard) sCard.style.display = '';
+
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  const isMy = (bNum === myB);
+  const s = effShift(bNum, y, m, d);
+  const mk = s.mk || {};
+
+  document.getElementById('markTitle').textContent = `Отметка: ${d} ${MONTHS_G[m]} ${y} (Бригада ${bNum})`;
+  const readOnlyNote = document.getElementById('readOnlyNote');
+  const markControls = document.getElementById('markControls');
+  if (!isMy) {
+    if (readOnlyNote) {
+      readOnlyNote.style.display = 'block';
+      readOnlyNote.textContent = `Это график Бригады ${bNum}. Ваши личные отпуска и подмены привязаны к «Моей бригаде» (Бр. ${myB}).`;
+    }
+    if (markControls) markControls.style.display = 'none';
+    if (sCard) sCard.style.display = 'none';
+    return;
+  }
+  if (readOnlyNote) readOnlyNote.style.display = 'none';
+  if (markControls) markControls.style.display = '';
+
+  const isPair = Boolean(mk.st === 'swap' && mk.pair);
+  const pBanner = document.getElementById('pairBanner');
+  if (pBanner) {
+    pBanner.classList.toggle('open', isPair);
+    if (isPair) {
+      const [py, pm, pd] = mk.pair.split('-').map(Number);
+      document.getElementById('pairTxt').textContent = `Связанная подмена (${pd} ${MONTHS_G[pm - 1]})`;
+    }
+  }
+
+  document.getElementById('bVac').classList.toggle('act', mk.st === 'vac');
+  document.getElementById('bSick').classList.toggle('act', mk.st === 'sick');
+  const bSwap = document.getElementById('bSwap');
+  const swPick = document.getElementById('swPick');
+  if (bSwap) {
+    bSwap.style.display = isPair ? 'none' : '';
+    bSwap.classList.toggle('act', mk.st === 'swap' && !isPair);
+  }
+  if (swPick && isPair) swPick.classList.remove('open');
+
+  document.getElementById('bRng').classList.toggle('act', Boolean(rngStart));
+  document.getElementById('rngHint').classList.toggle('open', Boolean(rngStart));
+
+  document.querySelectorAll('#swPick .sw-btn').forEach(btn => {
+    btn.classList.toggle('act', mk.st === 'swap' && mk.sw === btn.dataset.sw);
+  });
+
+  const noteInp = document.getElementById('noteInp');
+  if (noteInp && document.activeElement !== noteInp) {
+    noteInp.value = mk.note || '';
+  }
+
+  // Подбор подмены строго внутри месяца
+  const swBox = document.getElementById('swapBox');
+  if (swBox) {
+    if (isPair) {
+      swBox.innerHTML = '<div class="sw-empty">На этот день уже оформлена связанная подмена.</div>';
+    } else {
+      const opts = findSwaps(bNum, y, m, d);
+      if (!opts.length) {
+        const msg = (s.h === 0) ? 'В этот день у вас нет рабочей смены.' : 'Подходящих дней для обмена в этом месяце не найдено.';
+        swBox.innerHTML = `<div class="sw-empty">${msg}</div>`;
+      } else {
+        swBox.innerHTML = opts.map(o => `<div class="sw-item" data-ob="${o.ob}" data-od="${o.od}">
+          <div><div class="sw-main">Бригада ${o.ob} · отработка ${o.od} ${MONTHS_G[m]}</div><div class="sw-sub">Вы выйдете в ${o.oShift.code} (${o.oShift.lbl}), коллега закроет вашу ${s.code}</div></div>
+          <span class="sw-go">Выбрать</span>
+        </div>`).join('');
+      }
+    }
+  }
+}
+
+function renderDet() {
+  if (!selD) return;
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  const hol = getHoliday(y, m, d);
+  document.getElementById('detTitle').textContent = `Штатная расстановка — ${d} ${MONTHS_G[m]} ${y}` + (hol ? ` · ★ ${hol}` : '');
+
+  let html = '';
+  for (let b = 1; b <= 5; b++) {
+    const s = effShift(b, y, m, d);
+    const desc = s.cust ? `${s.code} (${s.lbl})` : s.full;
+    const noteStr = (s.mk && s.mk.note) ? ` · 📝 ${s.mk.note}` : '';
+    html += `<div class="det-row ${s.cls}"><span>Бригада ${b}: ${desc}${noteStr}</span></div>`;
+  }
+  document.getElementById('detList').innerHTML = html;
+}
+
+function refreshUI() {
+  renderTabs();
+  renderVacBadge();
+  renderAllSlides();
+  renderStats();
+  renderMarks();
+  renderDet();
+}
+
+function goMo(delta) {
+  if (isAnim) return;
+  isAnim = true;
+  const track = document.getElementById('track');
+  track.style.transition = 'transform .24s cubic-bezier(.22,.61,.36,1)';
+  track.style.transform = delta > 0 ? 'translateX(-66.6667%)' : 'translateX(0%)';
+  setTimeout(() => {
+    vM += delta;
+    if (vM > 11) { vM = 0; vY++; }
+    if (vM < 0) { vM = 11; vY--; }
+    const maxD = new Date(vY, vM + 1, 0).getDate();
+    const curDay = selD ? selD.getDate() : 1;
+    selD = new Date(vY, vM, Math.min(curDay, maxD));
+    if (rngStart) rngStart.justSet = true;
+    saveNav();
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(-33.3333%)';
+    refreshUI();
+    isAnim = false;
+  }, 245);
+}
+
+// События вкладок бригад
+document.getElementById('bTabs').onclick = e => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  curB = btn.dataset.b;
+  rngStart = null;
+  saveNav();
+  refreshUI();
+};
+
+// Кнопка Моя бригада
+const mbBtn = document.getElementById('myBrigBtn');
+if (mbBtn) {
+  mbBtn.onclick = () => {
+    const nextB = (myB % 5) + 1;
+    if (confirm(`Сменить вашу основную бригаду с Бр. ${myB} на Бр. ${nextB}? Все ваши отпуска и больничные перенесутся на Бр. ${nextB}.`)) {
+      setMyBrigade(nextB);
+      curB = String(nextB);
+      saveNav();
+      refreshUI();
+    }
+  };
+}
+
+// Тема
+const thBtn = document.getElementById('thBtn');
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  thBtn.textContent = dark ? '☀' : '☾';
+  const meta = document.getElementById('metaTheme');
+  if (meta) meta.content = dark ? '#0f172a' : '#356859';
+}
+try {
+  if (localStorage.getItem('sc_dark') === '1') applyTheme(true);
+} catch(e) {}
+thBtn.onclick = () => {
+  const dark = !document.documentElement.classList.contains('dark');
+  applyTheme(dark);
+  try { localStorage.setItem('sc_dark', dark ? '1' : '0'); } catch(e) {}
+};
+
+// Сегодня
+document.getElementById('todBtn').onclick = () => {
+  vY = nowD.getFullYear();
+  vM = nowD.getMonth();
+  selD = new Date(vY, vM, nowD.getDate());
+  rngStart = null;
+  saveNav();
+  refreshUI();
+};
+
+// Стрелки и свайп
+document.getElementById('prevM').onclick = () => goMo(-1);
+document.getElementById('nextM').onclick = () => goMo(1);
+
+let sx = 0, sy = 0, horiz = null, dragged = false;
+const vp = document.getElementById('vp');
+const track = document.getElementById('track');
+
+vp.addEventListener('touchstart', e => {
+  if (isAnim || e.touches.length !== 1) return;
+  sx = e.touches[0].clientX;
+  sy = e.touches[0].clientY;
+  horiz = null;
+  dragged = false;
+  track.style.transition = 'none';
+}, {passive: true});
+
+vp.addEventListener('touchmove', e => {
+  if (isAnim || e.touches.length !== 1) return;
+  const dx = e.touches[0].clientX - sx;
+  const dy = e.touches[0].clientY - sy;
+  if (horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+    horiz = Math.abs(dx) > Math.abs(dy);
+  }
+  if (horiz) {
+    dragged = true;
+    const pct = -33.3333 + (dx / vp.offsetWidth) * 33.3333;
+    track.style.transform = `translateX(${pct}%)`;
+  }
+}, {passive: true});
+
+vp.addEventListener('touchend', e => {
+  if (!horiz) return;
+  const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > vp.offsetWidth * 0.2) {
+    goMo(dx < 0 ? 1 : -1);
+  } else {
+    track.style.transition = 'transform .2s ease';
+    track.style.transform = 'translateX(-33.3333%)';
+  }
+  horiz = null;
+});
+
+// Выбор дня
+document.getElementById('gCurr').onclick = e => {
+  if (dragged) { dragged = false; return; }
+  const cell = e.target.closest('.cell[data-d]');
+  if (!cell) return;
+  const d = parseInt(cell.dataset.d, 10);
+  selD = new Date(vY, vM, d);
+  if (rngStart) rngStart.justSet = false;
+  refreshUI();
+};
+
+// Управление отметками
+function toggleStatus(st) {
+  if (!selD) return;
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  if (rngStart) {
+    const t1 = Math.min(rngStart.date.getTime(), selD.getTime());
+    const t2 = Math.max(rngStart.date.getTime(), selD.getTime());
+    let hasPair = false;
+    for (let t = t1; t <= t2; t += 86400000) {
+      const dt = new Date(t);
+      const mk = marks[dKey(myB, dt.getFullYear(), dt.getMonth(), dt.getDate())];
+      if (mk && mk.pair) { hasPair = true; break; }
+    }
+    if (hasPair && !confirm('Внутри выбранного периода есть парная подмена с коллегой. Перезаписать её?')) {
+      return;
+    }
+    for (let t = t1; t <= t2; t += 86400000) {
+      const dt = new Date(t);
+      clearPairIfAny(myB, dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const k = dKey(myB, dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const prevNote = (marks[k] && marks[k].note) ? marks[k].note : '';
+      marks[k] = prevNote ? {st, note: prevNote} : {st};
+    }
+    rngStart = null;
+    saveMarks();
+    refreshUI();
+    return;
+  }
+
+  const k = dKey(myB, y, m, d);
+  const cur = marks[k] || {};
+  if (cur.pair && !confirm('На этот день оформлена связанная подмена. Отменить пару и поставить статус?')) return;
+  clearPairIfAny(myB, y, m, d);
+
+  if (cur.st === st) {
+    if (cur.note) marks[k] = {note: cur.note};
+    else delete marks[k];
+  } else {
+    marks[k] = cur.note ? {st, note: cur.note} : {st};
+  }
+  saveMarks();
+  refreshUI();
+}
+
+document.getElementById('bVac').onclick = () => toggleStatus('vac');
+document.getElementById('bSick').onclick = () => toggleStatus('sick');
+
+document.getElementById('bRng').onclick = () => {
+  if (rngStart) {
+    rngStart = null;
+  } else if (selD) {
+    rngStart = {date: new Date(selD.getFullYear(), selD.getMonth(), selD.getDate()), justSet: true};
+  }
+  refreshUI();
+};
+
+document.getElementById('bSwap').onclick = () => {
+  document.getElementById('swPick').classList.toggle('open');
+};
+
+document.getElementById('swPick').onclick = e => {
+  const btn = e.target.closest('.sw-btn');
+  if (!btn || !selD) return;
+  const sw = btn.dataset.sw;
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  const k = dKey(myB, y, m, d);
+  const cur = marks[k] || {};
+  clearPairIfAny(myB, y, m, d);
+  marks[k] = cur.note ? {st: 'swap', sw, note: cur.note} : {st: 'swap', sw};
+  saveMarks();
+  refreshUI();
+};
+
+document.getElementById('unpairBtn').onclick = () => {
+  if (!selD) return;
+  clearPairIfAny(myB, selD.getFullYear(), selD.getMonth(), selD.getDate());
+  saveMarks();
+  refreshUI();
+};
+
+document.getElementById('swapBox').onclick = e => {
+  const item = e.target.closest('.sw-item');
+  if (!item || !selD) return;
+  const ob = parseInt(item.dataset.ob, 10);
+  const od = parseInt(item.dataset.od, 10);
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  const okK = dKey(myB, y, m, od);
+  const exist = marks[okK];
+  if (exist && (exist.st === 'vac' || exist.st === 'sick' || exist.pair)) {
+    if (!confirm(`На ${od} ${MONTHS_G[m]} у вас уже стоит отметка. Перезаписать её подменой?`)) return;
+  }
+  applyPair(myB, y, m, d, ob, od);
+  refreshUI();
+};
+
+document.getElementById('noteInp').oninput = e => {
+  if (!selD) return;
+  const val = e.target.value.trim();
+  const k = dKey(myB, selD.getFullYear(), selD.getMonth(), selD.getDate());
+  const cur = marks[k] || {};
+  if (val) {
+    marks[k] = {...cur, note: val};
+  } else {
+    delete cur.note;
+    if (Object.keys(cur).length) marks[k] = cur;
+    else delete marks[k];
+  }
+  saveMarks();
+  renderAllSlides();
+  renderDet();
+};
+
+document.getElementById('bClear').onclick = () => {
+  if (!selD) return;
+  const y = selD.getFullYear(), m = selD.getMonth(), d = selD.getDate();
+  clearPairIfAny(myB, y, m, d);
+  delete marks[dKey(myB, y, m, d)];
+  rngStart = null;
+  saveMarks();
+  refreshUI();
+};
+
+// Модалка выбора месяца/года
+let mYear = vY;
+const moModal = document.getElementById('moModal');
+document.getElementById('moTitle').onclick = () => {
+  mYear = vY;
+  renderMoModal();
+  moModal.classList.add('open');
+};
+document.getElementById('yPrev').onclick = () => { mYear--; renderMoModal(); };
+document.getElementById('yNext').onclick = () => { mYear++; renderMoModal(); };
+document.getElementById('moClose').onclick = () => moModal.classList.remove('open');
+moModal.onclick = e => { if (e.target === moModal) moModal.classList.remove('open'); };
+
+function renderMoModal() {
+  document.getElementById('yVal').textContent = mYear;
+  document.getElementById('moGrid').innerHTML = MONTHS.map((name, idx) =>
+    `<button class="mo-btn${(mYear === vY && idx === vM) ? ' act' : ''}" data-m="${idx}">${name.slice(0, 3)}</button>`
+  ).join('');
+}
+document.getElementById('moGrid').onclick = e => {
+  const btn = e.target.closest('.mo-btn');
+  if (!btn) return;
+  vY = mYear;
+  vM = parseInt(btn.dataset.m, 10);
+  const maxD = new Date(vY, vM + 1, 0).getDate();
+  selD = new Date(vY, vM, Math.min(selD ? selD.getDate() : 1, maxD));
+  if (rngStart) rngStart.justSet = true;
+  moModal.classList.remove('open');
+  saveNav();
+  refreshUI();
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    moModal.classList.remove('open');
+    const wn = document.getElementById('whatsNewModal');
+    if (wn) wn.classList.remove('open');
+  }
+});
+
+// Окно Что нового (v4.0)
+try {
+  if (localStorage.getItem('sc_ver') !== '4.0') {
+    const wn = document.getElementById('whatsNewModal');
+    if (wn) wn.classList.add('open');
+    const cwn = document.getElementById('closeWhatsNew');
+    if (cwn) cwn.onclick = () => {
+      wn.classList.remove('open');
+      try { localStorage.setItem('sc_ver', '4.0'); } catch(e) {}
+    };
+  }
+} catch(e) {}
+
+// Регистрация SW
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+refreshUI();
