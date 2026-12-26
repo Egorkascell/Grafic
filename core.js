@@ -1,13 +1,13 @@
 const OFFSETS = {1: 0, 2: 4, 3: 6, 4: 2, 5: 8};
 const CYCLE = [
-  {t: 'off', code: 'Вых', lbl: 'Вых. 1', full: 'Выходной (после 16–24)', h: 0, nh: 0},
+  {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (после 16–24)', h: 0, nh: 0},
   {t: 'day', code: '08–16', lbl: 'День 1', full: '08:00–16:00 (1-й день)', h: 8, nh: 0},
   {t: 'day', code: '08–16', lbl: 'День 2', full: '08:00–16:00 (2-й день)', h: 8, nh: 0},
-  {t: 'off', code: 'Вых', lbl: 'Вых.', full: 'Выходной (после 08–16, перед ночью)', h: 0, nh: 0},
+  {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (после 08–16, перед ночью)', h: 0, nh: 0},
   {t: 'night', code: '00–08', lbl: 'Ночь 1', full: '00:00–08:00 (1-я ночь)', h: 8, nh: 8},
   {t: 'night', code: '00–08', lbl: 'Ночь 2', full: '00:00–08:00 (2-я ночь)', h: 8, nh: 8},
-  {t: 'off', code: 'Вых', lbl: 'Вых. 1', full: 'Выходной (1-й после ночи)', h: 0, nh: 0},
-  {t: 'off', code: 'Вых', lbl: 'Вых. 2', full: 'Выходной (2-й после ночи)', h: 0, nh: 0},
+  {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (1-й после ночи)', h: 0, nh: 0},
+  {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (2-й после ночи)', h: 0, nh: 0},
   {t: 'eve', code: '16–24', lbl: 'Вечер 1', full: '16:00–24:00 (1-й вечер)', h: 8, nh: 2},
   {t: 'eve', code: '16–24', lbl: 'Вечер 2', full: '16:00–24:00 (2-й вечер)', h: 8, nh: 2}
 ];
@@ -16,7 +16,7 @@ const SWAPS = {
   day: {t: 'day', code: '08–16', lbl: 'Подм. день', full: '08:00–16:00 (Подмена)', h: 8, nh: 0},
   eve: {t: 'eve', code: '16–24', lbl: 'Подм. веч.', full: '16:00–24:00 (Подмена)', h: 8, nh: 2},
   night: {t: 'night', code: '00–08', lbl: 'Подм. ночь', full: '00:00–08:00 (Подмена)', h: 8, nh: 8},
-  off: {t: 'off', code: 'Вых', lbl: 'Отгул', full: 'Выходной (Подмена)', h: 0, nh: 0}
+  off: {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (Подмена)', h: 0, nh: 0}
 };
 
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -79,6 +79,20 @@ function effShift(b, y, m, d) {
   if (!mk) return {...base, cust: false, mk: null};
   if (mk.st === 'vac') return {t: 'vac', code: 'Отп', lbl: 'Отпуск', full: 'Отпуск', h: 0, nh: 0, cust: true, mk};
   if (mk.st === 'sick') return {t: 'sick', code: 'Бол', lbl: 'Больничн.', full: 'Больничный', h: 0, nh: 0, cust: true, mk};
+  if (mk.st === 'part') {
+    const wh = Math.max(0, Math.min(8, parseFloat(mk.h) || 0));
+    const ratio = base.h > 0 ? (wh / base.h) : 0;
+    const nh = Math.round(base.nh * ratio * 10) / 10;
+    return {
+      ...base,
+      lbl: `Ув. ${wh}ч`,
+      full: `${base.full} · увольн. (${wh} ч)`,
+      h: wh,
+      nh: nh,
+      cust: true,
+      mk
+    };
+  }
   if (mk.st === 'swap' && SWAPS[mk.sw]) {
     const sw = SWAPS[mk.sw];
     const lbl = mk.pair ? `За Бр.${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})` : sw.lbl;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grafik-5b-v4.6';
+const CACHE_NAME = 'grafik-5b-v4.7';
 const ASSETS = [
   './',
   './index.html',
@@ -19,43 +19,47 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-      )
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin) return;
+
   event.respondWith(
     new Promise(resolve => {
       let settled = false;
-      const done = res => {
-        if (!settled && res) {
-          settled = true;
-          resolve(res);
-        }
-      };
-
       const timer = setTimeout(() => {
-        caches.match(event.request).then(cached => {
-          if (cached) done(cached);
-        });
+        if (!settled) {
+          settled = true;
+          caches.match(event.request).then(cached => {
+            if (cached) resolve(cached);
+          });
+        }
       }, 1200);
 
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then(response => {
           clearTimeout(timer);
-          if (response && response.status === 200 && response.type === 'basic') {
+          if (response && response.status === 200) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           }
-          done(response);
+          if (!settled) {
+            settled = true;
+            resolve(response);
+          }
         })
         .catch(() => {
           clearTimeout(timer);
-          caches.match(event.request).then(cached => done(cached));
+          if (!settled) {
+            settled = true;
+            caches.match(event.request).then(cached => resolve(cached));
+          }
         });
     })
   );

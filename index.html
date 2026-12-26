@@ -1,136 +1,192 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" id="metaTheme" content="#f8f9fa">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="apple-touch-icon" href="./icon.svg">
-<title>График смен — 5 бригад</title>
-<link rel="stylesheet" href="./style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f8f9fa" id="metaTheme" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>График смен — 5 бригад</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css?v=4.7" />
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h1 class="title">График смен</h1>
-    <div class="top-acts">
-      <button class="pill-btn my-b" id="bMyBrig">Моя: Бр. 2 ▾</button>
-      <button class="pill-btn pri" id="bInstall" style="display:none">Установить</button>
-      <button class="icon-btn" id="bTheme" title="Сменить тему">☾</button>
-      <button class="pill-btn" id="bToday">Сегодня</button>
-    </div>
-  </div>
-  <div class="vac-bar" id="vacPill"></div>
-  <div class="card">
-    <div class="tabs" id="bTabs">
-      <button class="tab" data-b="1">Бр. 1</button>
-      <button class="tab" data-b="2">Бр. 2</button>
-      <button class="tab" data-b="3">Бр. 3</button>
-      <button class="tab" data-b="4">Бр. 4</button>
-      <button class="tab" data-b="5">Бр. 5</button>
-      <button class="tab" data-b="all">Все</button>
-    </div>
-  </div>
-  <div class="card">
-    <div class="mo-bar">
-      <button class="mo-btn" id="bPrev">←</button>
-      <div class="mo-mid" id="bPick">
-        <div class="mo-name" id="mLabel">Декабрь 2026 ▾</div>
-        <div class="mo-sub">нажмите для выбора или свайпайте</div>
+  <div class="app">
+    <header class="top">
+      <div class="title-wrap">
+        <h1>График смен</h1>
+        <span class="vac-cd" id="vacCd"></span>
       </div>
-      <button class="mo-btn" id="bNext">→</button>
-    </div>
-    <div class="wdays">
-      <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
-    </div>
-    <div class="vp" id="vp">
-      <div class="track" id="track">
-        <div class="slide"><div class="grid" id="gPrev"></div></div>
-        <div class="slide"><div class="grid" id="gCurr"></div></div>
-        <div class="slide"><div class="grid" id="gNext"></div></div>
+      <div class="top-btns">
+        <button class="pill primary" id="bMyBrig" type="button">Моя: Бр. 2 ▾</button>
+        <button class="pill install" id="bInstall" type="button" hidden>Установить</button>
+        <button class="icon-btn" id="bTheme" type="button" aria-label="Сменить тему">☾</button>
+        <button class="pill" id="bToday" type="button">Сегодня</button>
       </div>
-    </div>
-  </div>
-  <div class="card" id="statsCard">
-    <div class="sec-h" id="statsTitle">Итоги за месяц</div>
-    <div class="stats" id="statsGrid"></div>
-  </div>
-  <div class="card" id="swapCard">
-    <div class="sec-h" id="swapTitle">Подбор подмены</div>
-    <div class="swap-box" id="swapList"></div>
-  </div>
-  <div class="card" id="markCard">
-    <div class="sec-h" id="markTitle">Отметка на выбранный день</div>
-    <div class="pair-ban" id="pairBanner">
-      <span id="pairText">Связанная подмена</span>
-      <button class="sw-btn" id="bUnpair">Отменить пару</button>
-    </div>
-    <div class="act-grid" id="mainBtns">
-      <button class="act-btn" id="bVac">Отпуск</button>
-      <button class="act-btn" id="bSick">Больничный</button>
-      <button class="act-btn" id="bSwap">Подмена</button>
-      <button class="act-btn" id="bRng">Период</button>
-    </div>
-    <div class="rng-tip" id="rngHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
-    <div class="sw-pick" id="swPick">
-      <button class="act-btn sw-opt" data-sw="day">08–16 День</button>
-      <button class="act-btn sw-opt" data-sw="eve">16–24 Вечер</button>
-      <button class="act-btn sw-opt" data-sw="night">00–08 Ночь</button>
-      <button class="act-btn sw-opt" data-sw="off">Выходной</button>
-    </div>
-    <div class="note-row">
-      <input class="note-inp" id="noteInp" placeholder="Заметка к дню...">
-      <button class="act-btn" style="padding:0 12px" id="bClr">Сброс</button>
-    </div>
-  </div>
-  <div class="card">
-    <div class="sec-h" id="detTitle">Штатная расстановка</div>
-    <div class="det-list" id="detList"></div>
-  </div>
-</div>
+    </header>
 
-<div class="modal-bg" id="pickerModal">
-  <div class="modal">
-    <div class="yr-bar">
-      <button class="mo-btn" id="yPrev">←</button>
-      <div id="yLbl">2026</div>
-      <button class="mo-btn" id="yNext">→</button>
+    <nav class="tabs" id="tabs" aria-label="Выбор бригады">
+      <button class="tab" data-b="1" type="button">Бр. 1</button>
+      <button class="tab active" data-b="2" type="button">Бр. 2</button>
+      <button class="tab" data-b="3" type="button">Бр. 3</button>
+      <button class="tab" data-b="4" type="button">Бр. 4</button>
+      <button class="tab" data-b="5" type="button">Бр. 5</button>
+      <button class="tab" data-b="all" type="button">Все</button>
+    </nav>
+
+    <main class="card cal-card">
+      <div class="nav">
+        <button class="nav-btn" id="bPrev" type="button" aria-label="Предыдущий месяц">←</button>
+        <button class="mo-title" id="bMonthYear" type="button">
+          <span id="moTitleText">Декабрь 2026 ▾</span>
+          <small>нажмите для выбора или свайпайте</small>
+        </button>
+        <button class="nav-btn" id="bNext" type="button" aria-label="Следующий месяц">→</button>
+      </div>
+
+      <div class="dow">
+        <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div class="we">Сб</div><div class="we">Вс</div>
+      </div>
+
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <section class="card stats-card">
+      <div class="sec-head">
+        <h2 id="stTitle">Итоги за месяц</h2>
+        <span class="norm-badge" id="stNorm">Норма: 152 ч (0 ч)</span>
+      </div>
+      <div class="stats-grid">
+        <div class="st-box">
+          <div class="st-val" id="stShifts">0</div>
+          <div class="st-lbl">Смен</div>
+        </div>
+        <div class="st-box">
+          <div class="st-val" id="stHours">0 ч</div>
+          <div class="st-lbl">Всего часов</div>
+        </div>
+        <div class="st-box dark">
+          <div class="st-val" id="stNight">0 ч</div>
+          <div class="st-lbl">Ночных</div>
+        </div>
+        <div class="st-box">
+          <div class="st-val" id="stOff">0</div>
+          <div class="st-lbl">Вых/Отп/Бол</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card swap-card" id="swapCard" hidden>
+      <div class="sec-head">
+        <h2>Подбор подмены</h2>
+        <span class="hint-sm" id="swapHint">≥ 16 ч отдыха</span>
+      </div>
+      <div class="swap-list" id="swapList"></div>
+    </section>
+
+    <section class="card mark-card" id="markCard">
+      <div class="sec-head">
+        <h2 id="mkTitle">Отметка на выбранный день</h2>
+        <span class="hol-tag" id="mkHol" hidden></span>
+      </div>
+
+      <div class="pair-banner" id="pairBanner" hidden>
+        <span id="pairText">Связанная подмена</span>
+        <button class="btn-sm danger" id="bUnpair" type="button">Отменить пару</button>
+      </div>
+
+      <div class="mk-row">
+        <button class="mk-btn" data-st="vac" type="button">Отпуск</button>
+        <button class="mk-btn" data-st="sick" type="button">Больничный</button>
+        <button class="mk-btn" id="bToggleSwap" type="button">Подмена</button>
+        <button class="mk-btn" id="bToggleLeave" type="button">Увольн.</button>
+        <button class="mk-btn" id="bToggleRange" type="button">Период</button>
+      </div>
+
+      <div class="sub-panel" id="leavePanel" hidden>
+        <div class="sub-lbl">Фактически отработано часов в эту смену:</div>
+        <div class="mk-row">
+          <button class="mk-btn leave-h" data-lh="2" type="button">2 ч</button>
+          <button class="mk-btn leave-h" data-lh="4" type="button">4 ч</button>
+          <button class="mk-btn leave-h" data-lh="6" type="button">6 ч</button>
+          <button class="mk-btn leave-h" data-lh="7" type="button">7 ч</button>
+        </div>
+        <div class="leave-custom">
+          <input type="number" id="inLeaveH" min="0.5" max="7.5" step="0.5" placeholder="Своё число (напр. 5.5)" />
+          <button class="btn-sm primary" id="bSaveLeave" type="button">Применить</button>
+        </div>
+      </div>
+
+      <div class="sub-panel" id="rangePanel" hidden>
+        <div class="sub-lbl" id="rangeHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
+      </div>
+
+      <div class="sub-panel" id="swapPanel" hidden>
+        <div class="mk-row">
+          <button class="mk-btn" data-sw="day" type="button">08–16 День</button>
+          <button class="mk-btn" data-sw="eve" type="button">16–24 Вечер</button>
+          <button class="mk-btn" data-sw="night" type="button">00–08 Ночь</button>
+          <button class="mk-btn" data-sw="off" type="button">Выходной</button>
+        </div>
+      </div>
+
+      <div class="note-row">
+        <input type="text" id="inNote" maxlength="60" placeholder="Заметка к дню..." />
+        <button class="btn-sm" id="bClearDay" type="button">Сброс</button>
+      </div>
+    </section>
+
+    <section class="card line-card">
+      <div class="sec-head">
+        <h2 id="lnTitle">Штатная расстановка</h2>
+      </div>
+      <div class="line-list" id="lineList"></div>
+    </section>
+  </div>
+
+  <div class="modal" id="ymModal" hidden>
+    <div class="modal-box">
+      <div class="ym-head">
+        <button class="nav-btn" id="ymPrevY" type="button">←</button>
+        <strong id="ymYear">2026</strong>
+        <button class="nav-btn" id="ymNextY" type="button">→</button>
+      </div>
+      <div class="ym-grid" id="ymGrid"></div>
+      <button class="pill full" id="ymClose" type="button">Закрыть</button>
     </div>
-    <div class="mo-grid" id="moGrid"></div>
-    <button class="pill-btn" style="width:100%" id="closePick">Закрыть</button>
   </div>
-</div>
 
-<div class="modal-bg" id="myBrigModal">
-  <div class="modal">
-    <h3 style="margin:0 0 6px;font-size:16px">Выберите вашу бригаду</h3>
-    <p style="margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.4">К ней привязываются ваши отпуска и подмены. При переводе в другую бригаду все отметки переедут автоматически.</p>
-    <div class="mb-grid" id="mbGrid">
-      <button class="mb-opt" data-mb="1">Бригада 1</button>
-      <button class="mb-opt" data-mb="2">Бригада 2</button>
-      <button class="mb-opt" data-mb="3">Бригада 3</button>
-      <button class="mb-opt" data-mb="4">Бригада 4</button>
-      <button class="mb-opt" data-mb="5">Бригада 5</button>
+  <div class="modal" id="myBrigModal" hidden>
+    <div class="modal-box">
+      <h3>Выберите вашу бригаду</h3>
+      <p class="modal-desc">К ней привязываются ваши отпуска и подмены. При переводе в другую бригаду все отметки переедут автоматически.</p>
+      <div class="mb-grid" id="mbGrid">
+        <button class="mb-opt" data-mb="1" type="button">Бригада 1</button>
+        <button class="mb-opt" data-mb="2" type="button">Бригада 2</button>
+        <button class="mb-opt" data-mb="3" type="button">Бригада 3</button>
+        <button class="mb-opt" data-mb="4" type="button">Бригада 4</button>
+        <button class="mb-opt" data-mb="5" type="button">Бригада 5</button>
+      </div>
+      <button class="pill full" id="mbClose" type="button">Закрыть</button>
     </div>
-    <button class="pill-btn" style="width:100%;margin-top:10px" id="closeMb">Закрыть</button>
   </div>
-</div>
 
-<div class="modal-bg" id="whatsNewModal">
-  <div class="modal">
-    <h3 style="margin:0 0 8px;font-size:16px">Что нового в версии 4.1</h3>
-    <ul style="margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45">
-      <li>Точная заводская норма (35 ч/нед.) на все годы</li>
-      <li>Восстановлены отпуска и подмены + исправлен выбор бригады</li>
-      <li>Подбор подмен работает только на актуальные будущие даты</li>
-      <li>Праздники РБ и даты завода (★) + голубой цвет отпуска</li>
-    </ul>
-    <button class="pill-btn" style="width:100%" id="closeWn">Понятно</button>
+  <div class="modal" id="whatsNewModal" hidden>
+    <div class="modal-box">
+      <h3>Что нового в версии 4.7</h3>
+      <ul class="wn-list">
+        <li>Учёт увольнительных и неполных смен по фактически отработанным часам</li>
+        <li>Компактный режим «Все» с начальными часами смен (Б1 08, Б2 16, Б3 00)</li>
+        <li>Чистые подписи выходных в сетке календаря и пояснения в расстановке</li>
+        <li>Мгновенное автообновление при выходе новых версий</li>
+      </ul>
+      <button class="pill primary full" id="wnClose" type="button">Понятно</button>
+    </div>
   </div>
-</div>
 
-<script src="./core.js"></script>
-<script src="./app.js"></script>
+  <script src="core.js?v=4.7"></script>
+  <script src="app.js?v=4.7"></script>
 </body>
 </html>
