@@ -9,28 +9,31 @@
   let rangeMode = false;
   let rangeStart = null;
   let manualSwapOpen = false;
+  let deferredPrompt = null;
 
   const $ = (id) => document.getElementById(id);
 
   function initTheme() {
     const saved = localStorage.getItem('sc_theme') || 'light';
-    document.documentElement.setAttribute('data-theme', saved);
-    const btn = $('btnTheme');
+    document.body.classList.toggle('dark', saved === 'dark');
+    const meta = $('metaTheme');
+    if (meta) meta.content = saved === 'dark' ? '#0f1419' : '#f4f6f8';
+    const btn = $('themeBtn');
     if (btn) btn.textContent = saved === 'dark' ? '☀' : '☾';
   }
 
   function closeAllModals() {
-    document.querySelectorAll('.modal-bg').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.modal-bg').forEach(el => { el.hidden = true; });
   }
 
   function openModal(id) {
     closeAllModals();
     const el = $(id);
-    if (el) el.classList.add('open');
+    if (el) el.hidden = false;
   }
 
   function updateMyBrigadeBtn() {
-    const btn = $('btnMyBrigade');
+    const btn = $('myBBtn');
     if (btn) btn.textContent = `Моя: Бр. ${myB} ▾`;
   }
 
@@ -53,21 +56,21 @@
 
   function renderCalendar() {
     updateMyBrigadeBtn();
-    document.querySelectorAll('#brigadeTabs button').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === activeTab);
+    document.querySelectorAll('#bTabs .tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.b === activeTab);
     });
 
-    const moTitle = $('moTitle');
+    const moTitle = $('monthTitle');
     if (moTitle) moTitle.textContent = `${MONTHS[viewM]} ${viewY} ▾`;
 
     const vacText = getVacCountdown();
-    const vacEl = $('vacBanner');
+    const vacEl = $('vacBar');
     if (vacEl) {
       if (vacText) {
         vacEl.textContent = vacText;
-        vacEl.classList.remove('hidden');
+        vacEl.hidden = false;
       } else {
-        vacEl.classList.add('hidden');
+        vacEl.hidden = true;
       }
     }
 
@@ -87,21 +90,25 @@
     const isTodayM = (viewY === now.getFullYear() && viewM === now.getMonth());
 
     for (let d = 1; d <= daysInM; d++) {
+      const dow = (firstDow + d - 1) % 7;
+      const isWknd = dow === 5 || dow === 6;
       const cell = document.createElement('div');
       cell.className = 'cell';
       if (isTodayM && d === now.getDate()) cell.classList.add('today');
-      if (viewY === selY && viewM === selM && d === selD) cell.classList.add('selected');
+      if (viewY === selY && viewM === selM && d === selD) cell.classList.add('sel');
 
       const hol = getHoliday(viewY, viewM, d);
       const mk = marks[dStr(viewY, viewM, d)];
       const hasNote = Boolean(mk && mk.note);
+      if (mk && mk.st === 'swap') cell.classList.add('swapped');
 
       const top = document.createElement('div');
-      top.className = 'top-row';
-      top.innerHTML = `<span class="num">${d}</span><span>${hol ? '<span class="hol-star">★</span>' : ''}${hasNote ? '<span class="note-dot"></span>' : ''}</span>`;
+      top.className = 'c-top';
+      top.innerHTML = `<span class="c-num${isWknd ? ' wknd' : ''}">${d}</span><span>${hol ? '<span class="c-hol">★</span>' : ''}${hasNote ? '<span class="c-note-dot"></span>' : ''}</span>`;
       cell.appendChild(top);
 
       if (activeTab === 'all') {
+        cell.classList.add('all-cell');
         const list = document.createElement('div');
         list.className = 'all-list';
         for (let b = 1; b <= 5; b++) {
@@ -120,13 +127,13 @@
         const s = getDayShiftForRender(bId, viewY, viewM, d);
         cell.classList.add(s.t);
         const codeEl = document.createElement('div');
-        codeEl.className = 'code';
+        codeEl.className = 'c-code';
         codeEl.textContent = s.code;
         cell.appendChild(codeEl);
 
         if (s.t !== 'off' || s.cust) {
           const lblEl = document.createElement('div');
-          lblEl.className = 'lbl';
+          lblEl.className = 'c-lbl';
           lblEl.textContent = s.lbl;
           cell.appendChild(lblEl);
         }
@@ -178,7 +185,7 @@
     const myS = getDayShiftForRender(myB, selY, selM, selD);
     const hol = getHoliday(selY, selM, selD);
 
-    const dayTitle = $('dayPanelTitle');
+    const dayTitle = $('markTitle');
     if (dayTitle) {
       dayTitle.textContent = `Отметка: ${selD} ${MONTHS_G[selM]} ${selY} (Бригада ${myB})${hol ? ' · ' + hol : ''}`;
     }
@@ -188,17 +195,17 @@
     if (swapCard && swapList) {
       const swaps = findSwaps(myB, selY, selM, selD);
       if (swaps.length > 0) {
-        swapCard.classList.remove('hidden');
+        swapCard.hidden = false;
         swapList.innerHTML = '';
         swaps.forEach(item => {
           const row = document.createElement('div');
           row.className = 'swap-item';
           row.innerHTML = `
             <div class="swap-info">
-              <strong>Бригада ${item.ob} · отработка ${item.od} ${MONTHS_G[selM]}</strong>
-              <span>Вы в ${item.oShift.code} (${item.oShift.lbl}), коллега закроет ${myS.code}</span>
+              <div class="swap-main">Бригада ${item.ob} · отработка ${item.od} ${MONTHS_G[selM]}</div>
+              <div class="swap-sub">Вы в ${item.oShift.code} (${item.oShift.lbl}), коллега закроет ${myS.code}</div>
             </div>
-            <button class="primary">Выбрать</button>
+            <button type="button" class="mini-btn primary">Выбрать</button>
           `;
           row.querySelector('button').addEventListener('click', () => {
             applyPair(selY, selM, selD, item.ob, item.od);
@@ -207,49 +214,56 @@
           swapList.appendChild(row);
         });
       } else {
-        swapCard.classList.add('hidden');
+        swapCard.hidden = true;
       }
     }
 
-    const pairRow = $('pairInfoRow');
-    if (pairRow) {
+    const pairBanner = $('pairBanner');
+    if (pairBanner) {
       if (mk.pair) {
-        pairRow.classList.remove('hidden');
-        const pTxt = $('pairInfoText');
+        pairBanner.hidden = false;
+        const pTxt = $('pairText');
         if (pTxt) pTxt.textContent = `Связанная подмена с Бр. ${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})`;
       } else {
-        pairRow.classList.add('hidden');
+        pairBanner.hidden = true;
       }
     }
 
-    if ($('btnVac')) $('btnVac').classList.toggle('active', mk.st === 'vac');
-    if ($('btnSick')) $('btnSick').classList.toggle('active', mk.st === 'sick');
-    if ($('btnSwap')) $('btnSwap').classList.toggle('active', mk.st === 'swap' || manualSwapOpen);
-    if ($('btnPart')) $('btnPart').classList.toggle('active', mk.st === 'part');
-    if ($('btnRange')) $('btnRange').classList.toggle('active', rangeMode);
+    document.querySelectorAll('#markCard .act-btn').forEach(btn => {
+      const act = btn.dataset.act;
+      const isAct = (act === 'range' && rangeMode) ||
+                    (act === 'swap' && (mk.st === 'swap' || manualSwapOpen)) ||
+                    (mk.st === act);
+      btn.classList.toggle('active', isAct);
+    });
 
+    const rangePanel = $('rangePanel');
     const rangeHint = $('rangeHint');
-    if (rangeHint) {
-      rangeHint.classList.toggle('hidden', !rangeMode);
-      if (rangeMode && rangeStart) {
+    if (rangePanel) {
+      rangePanel.hidden = !rangeMode;
+      if (rangeMode && rangeStart && rangeHint) {
         rangeHint.textContent = `Начало: ${fmtShort(rangeStart.y, rangeStart.m, rangeStart.d)}. Выберите конечную дату и нажмите «Отпуск» или «Больничный»`;
       }
     }
 
     const partPanel = $('partPanel');
     if (partPanel) {
-      partPanel.classList.toggle('open', mk.st === 'part');
-      if (mk.st === 'part' && $('partInput')) {
-        $('partInput').value = mk.fh !== undefined ? mk.fh : 4;
+      partPanel.hidden = mk.st !== 'part';
+      if (mk.st === 'part') {
+        const curFh = mk.fh !== undefined ? Number(mk.fh) : 4;
+        if ($('partInput')) $('partInput').value = curFh;
+        document.querySelectorAll('#partPanel [data-h]').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.h) === curFh);
+        });
       }
     }
 
-    const manualPanel = $('manualSwapPanel');
+    const manualPanel = $('swapPickPanel');
     if (manualPanel) {
-      manualPanel.classList.toggle('hidden', !manualSwapOpen);
+      manualPanel.hidden = !manualSwapOpen;
     }
 
-    const noteInp = $('noteInput');
+    const noteInp = $('noteInp');
     if (noteInp && document.activeElement !== noteInp) {
       noteInp.value = mk.note || '';
     }
@@ -262,7 +276,7 @@
       for (let b = 1; b <= 5; b++) {
         const s = getDayShiftForRender(b, selY, selM, selD);
         const div = document.createElement('div');
-        div.className = `roster-row ${s.t}`;
+        div.className = `roster-item ${s.t}`;
         div.textContent = `Бригада ${b}: ${s.full}`;
         rList.appendChild(div);
       }
@@ -320,15 +334,13 @@
   }
 
   function bindEvents() {
-    $('btnTheme')?.addEventListener('click', () => {
-      const cur = document.documentElement.getAttribute('data-theme');
-      const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
+    $('themeBtn')?.addEventListener('click', () => {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
       localStorage.setItem('sc_theme', next);
-      $('btnTheme').textContent = next === 'dark' ? '☀' : '☾';
+      initTheme();
     });
 
-    $('btnToday')?.addEventListener('click', () => {
+    $('todayBtn')?.addEventListener('click', () => {
       const t = new Date();
       viewY = selY = t.getFullYear();
       viewM = selM = t.getMonth();
@@ -336,11 +348,16 @@
       renderCalendar();
     });
 
-    $('btnMyBrigade')?.addEventListener('click', () => openModal('brigadeModal'));
+    $('myBBtn')?.addEventListener('click', () => {
+      document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.mb, 10) === myB);
+      });
+      openModal('mbModal');
+    });
 
-    document.querySelectorAll('#brigadeModal [data-set-b]').forEach(btn => {
+    document.querySelectorAll('#mbGrid .mb-opt').forEach(btn => {
       btn.addEventListener('click', () => {
-        const nb = parseInt(btn.dataset.setB, 10);
+        const nb = parseInt(btn.dataset.mb, 10);
         if (nb >= 1 && nb <= 5) {
           setMyBrigade(nb);
           activeTab = String(nb);
@@ -350,35 +367,36 @@
       });
     });
 
-    document.querySelectorAll('#brigadeTabs button').forEach(btn => {
+    document.querySelectorAll('#bTabs .tab').forEach(btn => {
       btn.addEventListener('click', () => {
-        activeTab = btn.dataset.tab;
+        activeTab = btn.dataset.b;
         renderCalendar();
       });
     });
 
-    $('btnPrevMo')?.addEventListener('click', () => {
+    $('prevM')?.addEventListener('click', () => {
       viewM--;
       if (viewM < 0) { viewM = 11; viewY--; }
       renderCalendar();
     });
 
-    $('btnNextMo')?.addEventListener('click', () => {
+    $('nextM')?.addEventListener('click', () => {
       viewM++;
       if (viewM > 11) { viewM = 0; viewY++; }
       renderCalendar();
     });
 
-    $('moTitle')?.addEventListener('click', () => {
+    $('monthPickBtn')?.addEventListener('click', () => {
       let pickY = viewY;
       const renderPicker = () => {
-        $('pickYearLabel').textContent = String(pickY);
-        const box = $('pickMonthsGrid');
+        $('ymYear').textContent = String(pickY);
+        const box = $('ymGrid');
         box.innerHTML = '';
         MONTHS.forEach((mName, idx) => {
           const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ym-btn' + (pickY === viewY && idx === viewM ? ' active' : '');
           b.textContent = mName.slice(0, 3);
-          if (pickY === viewY && idx === viewM) b.classList.add('primary');
           b.addEventListener('click', () => {
             viewY = pickY;
             viewM = idx;
@@ -388,28 +406,35 @@
           box.appendChild(b);
         });
       };
-      $('pickPrevY').onclick = () => { pickY--; renderPicker(); };
-      $('pickNextY').onclick = () => { pickY++; renderPicker(); };
+      $('ymPrevY').onclick = () => { pickY--; renderPicker(); };
+      $('ymNextY').onclick = () => { pickY++; renderPicker(); };
       renderPicker();
-      openModal('monthModal');
+      openModal('ymModal');
     });
 
-    $('btnVac')?.addEventListener('click', () => toggleSingleMark('vac'));
-    $('btnSick')?.addEventListener('click', () => toggleSingleMark('sick'));
-    $('btnPart')?.addEventListener('click', () => {
-      const base = baseShift(myB, selY, selM, selD);
-      if (base.h === 0 && !(marks[dStr(selY, selM, selD)]?.st === 'part')) return;
-      toggleSingleMark('part');
+    document.querySelectorAll('#markCard .act-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.act;
+        if (act === 'vac' || act === 'sick') {
+          toggleSingleMark(act);
+        } else if (act === 'part') {
+          const base = baseShift(myB, selY, selM, selD);
+          if (base.h === 0 && !(marks[dStr(selY, selM, selD)]?.st === 'part')) return;
+          toggleSingleMark('part');
+        } else if (act === 'swap') {
+          const k = dStr(selY, selM, selD);
+          if (marks[k] && marks[k].pair) return;
+          manualSwapOpen = !manualSwapOpen;
+          renderDayPanel();
+        } else if (act === 'range') {
+          rangeMode = !rangeMode;
+          rangeStart = rangeMode ? {y: selY, m: selM, d: selD} : null;
+          renderDayPanel();
+        }
+      });
     });
 
-    $('btnSwap')?.addEventListener('click', () => {
-      const k = dStr(selY, selM, selD);
-      if (marks[k] && marks[k].pair) return;
-      manualSwapOpen = !manualSwapOpen;
-      renderDayPanel();
-    });
-
-    document.querySelectorAll('#manualSwapPanel [data-sw]').forEach(btn => {
+    document.querySelectorAll('#swapPickPanel [data-sw]').forEach(btn => {
       btn.addEventListener('click', () => {
         const sw = btn.dataset.sw;
         const k = dStr(selY, selM, selD);
@@ -422,9 +447,9 @@
       });
     });
 
-    document.querySelectorAll('#partPanel [data-fh]').forEach(btn => {
+    document.querySelectorAll('#partPanel [data-h]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const fh = parseFloat(btn.dataset.fh);
+        const fh = parseFloat(btn.dataset.h);
         const k = dStr(selY, selM, selD);
         if (marks[k] && marks[k].st === 'part') {
           marks[k].fh = fh;
@@ -434,7 +459,7 @@
       });
     });
 
-    $('btnPartOk')?.addEventListener('click', () => {
+    $('partApplyBtn')?.addEventListener('click', () => {
       const val = parseFloat(($('partInput')?.value || '').replace(',', '.'));
       if (!isNaN(val) && val >= 0 && val <= 12) {
         const k = dStr(selY, selM, selD);
@@ -446,13 +471,7 @@
       }
     });
 
-    $('btnRange')?.addEventListener('click', () => {
-      rangeMode = !rangeMode;
-      rangeStart = rangeMode ? {y: selY, m: selM, d: selD} : null;
-      renderDayPanel();
-    });
-
-    $('btnUnpair')?.addEventListener('click', () => {
+    $('unpairBtn')?.addEventListener('click', () => {
       const k = dStr(selY, selM, selD);
       clearPairIfAny(selY, selM, selD);
       if (marks[k]?.note) marks[k] = {note: marks[k].note};
@@ -461,7 +480,7 @@
       renderCalendar();
     });
 
-    $('btnResetDay')?.addEventListener('click', () => {
+    $('clearDayBtn')?.addEventListener('click', () => {
       const k = dStr(selY, selM, selD);
       if (marks[k] && marks[k].pair) return;
       delete marks[k];
@@ -470,7 +489,7 @@
       renderCalendar();
     });
 
-    $('noteInput')?.addEventListener('input', (e) => {
+    $('noteInp')?.addEventListener('input', (e) => {
       const k = dStr(selY, selM, selD);
       const val = e.target.value;
       if (val.trim()) {
@@ -484,38 +503,54 @@
       renderCalendar();
     });
 
-    document.querySelectorAll('[data-close-modal]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.closeModal === 'whatsNewModal') {
-          localStorage.setItem('sc_wn_v48', '1');
-        }
-        closeAllModals();
-      });
+    $('ymClose')?.addEventListener('click', closeAllModals);
+    $('mbClose')?.addEventListener('click', closeAllModals);
+    $('wnClose')?.addEventListener('click', () => {
+      localStorage.setItem('sc_wn_v48', '1');
+      closeAllModals();
     });
 
     document.querySelectorAll('.modal-bg').forEach(bg => {
       bg.addEventListener('click', (e) => {
         if (e.target === bg) {
-          if (bg.id === 'whatsNewModal') {
-            localStorage.setItem('sc_wn_v48', '1');
-          }
+          if (bg.id === 'wnModal') localStorage.setItem('sc_wn_v48', '1');
           closeAllModals();
         }
       });
     });
 
     let touchX = 0;
-    const calCard = $('calCard');
+    const calCard = document.querySelector('.cal-card');
     if (calCard) {
-      calCard.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0].clientX; }, {passive: true});
+      calCard.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches.item(0);
+        if (t) touchX = t.clientX;
+      }, {passive: true});
       calCard.addEventListener('touchend', (e) => {
-        const dx = e.changedTouches[0].clientX - touchX;
+        const t = e.changedTouches.item(0);
+        if (!t) return;
+        const dx = t.clientX - touchX;
         if (Math.abs(dx) > 55) {
-          if (dx < 0) $('btnNextMo')?.click();
-          else $('btnPrevMo')?.click();
+          if (dx < 0) $('nextM')?.click();
+          else $('prevM')?.click();
         }
       }, {passive: true});
     }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const ib = $('installBtn');
+      if (ib) ib.hidden = false;
+    });
+
+    $('installBtn')?.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $('installBtn').hidden = true;
+    });
   }
 
   initTheme();
@@ -523,7 +558,7 @@
   renderCalendar();
 
   if (!localStorage.getItem('sc_wn_v48')) {
-    openModal('whatsNewModal');
+    openModal('wnModal');
   }
 
   if ('serviceWorker' in navigator) {
