@@ -19,11 +19,6 @@ const SWAPS = {
   off: {t: 'off', code: 'Вых', lbl: 'Отгул', full: 'Выходной (Подмена)', h: 0, nh: 0}
 };
 
-const NORM_BY = {
-  2026: [159, 160, 176, 167, 160, 176, 184, 168, 176, 176, 160, 175],
-  2027: [152, 160, 176, 168, 160, 176, 176, 176, 176, 168, 168, 176]
-};
-
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const MONTHS_L = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const MONTHS_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -33,24 +28,35 @@ function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 function dStr(y, m, d) { return `${y}-${pad2(m + 1)}-${pad2(d)}`; }
 function fmtShort(y, m, d) { return `${pad2(d)}.${pad2(m + 1)}`; }
 
-let myB = 1;
+let myB = 2;
 try {
-  const sb = parseInt(localStorage.getItem('sc_my_b') || localStorage.getItem('sc_b') || '1', 10);
+  const sb = parseInt(localStorage.getItem('sc_my_b') || localStorage.getItem('sc_b') || '2', 10);
   if (sb >= 1 && sb <= 5) myB = sb;
 } catch (e) {}
 
 let marks = {};
 try {
-  const raw = JSON.parse(localStorage.getItem('sc_marks_v4') || 'null');
+  const raw = JSON.parse(localStorage.getItem('sc_marks_v4') || '{}');
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    marks = raw;
-  } else {
-    const old = JSON.parse(localStorage.getItem('sc_marks') || '{}');
-    if (old && typeof old === 'object') {
-      Object.keys(old).forEach(k => {
-        const parts = k.split(':');
-        if (parts.length === 2 && parseInt(parts[0], 10) === myB) marks[parts[1]] = old[k];
+    marks = {...raw};
+  }
+  const old = JSON.parse(localStorage.getItem('sc_marks') || '{}');
+  if (old && typeof old === 'object' && !Array.isArray(old)) {
+    const byB = {1: {}, 2: {}, 3: {}, 4: {}, 5: {}};
+    Object.keys(old).forEach(k => {
+      const parts = k.split(':');
+      if (parts.length === 2) {
+        const b = parseInt(parts[0], 10);
+        if (byB[b]) byB[b][parts[1]] = old[k];
+      }
+    });
+    const pref = Object.keys(byB[myB]).length ? myB : [2, 1, 3, 4, 5].find(b => Object.keys(byB[b]).length > 0);
+    if (pref && !localStorage.getItem('sc_migrated_v41')) {
+      Object.keys(byB[pref]).forEach(dt => {
+        if (!marks[dt]) marks[dt] = byB[pref][dt];
       });
+      localStorage.setItem('sc_migrated_v41', '1');
+      localStorage.setItem('sc_marks_v4', JSON.stringify(marks));
     }
   }
 } catch (e) {}
@@ -84,6 +90,23 @@ function effShift(b, y, m, d) {
   return {...base, cust: false, mk};
 }
 
+function getRadunitsa(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
+  const i = Math.floor(c / 4), kk = c % 4, l = (32 + 2 * e + 2 * i - h - kk) % 7;
+  const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mo = Math.floor((h + l - 7 * mm + 114) / 31), dy = ((h + l - 7 * mm + 114) % 31) + 1;
+  return new Date(Date.UTC(y, mo - 1, dy + 13 + 9));
+}
+
+function isStateHolidayRB(y, m, d) {
+  const k = `${m + 1}-${d}`;
+  const stateFix = {'1-1': 1, '1-2': 1, '1-7': 1, '3-8': 1, '5-1': 1, '5-9': 1, '7-3': 1, '11-7': 1, '12-25': 1};
+  if (stateFix[k]) return true;
+  const rad = getRadunitsa(y);
+  return rad.getUTCFullYear() === y && rad.getUTCMonth() === m && rad.getUTCDate() === d;
+}
+
 function getHoliday(y, m, d) {
   const k = `${m + 1}-${d}`;
   const fix = {
@@ -100,14 +123,24 @@ function getHoliday(y, m, d) {
   };
   if (fix[k]) return fix[k];
   if (m === 8 && new Date(y, m, d).getDay() === 0 && d <= 7) return 'День нефтепереработчика';
-  const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4;
-  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
-  const i = Math.floor(c / 4), kk = c % 4, l = (32 + 2 * e + 2 * i - h - kk) % 7;
-  const mm = Math.floor((a + 11 * h + 22 * l) / 451);
-  const mo = Math.floor((h + l - 7 * mm + 114) / 31), dy = ((h + l - 7 * mm + 114) % 31) + 1;
-  const rad = new Date(y, mo - 1, dy + 13 + 9);
-  if (rad.getFullYear() === y && rad.getMonth() === m && rad.getDate() === d) return 'Радуница';
+  const rad = getRadunitsa(y);
+  if (rad.getUTCFullYear() === y && rad.getUTCMonth() === m && rad.getUTCDate() === d) return 'Радуница';
   return null;
+}
+
+function getMonthNorm35(y, m) {
+  const days = new Date(y, m + 1, 0).getDate();
+  let norm = 0;
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(Date.UTC(y, m, d));
+    const dow = dt.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    if (isStateHolidayRB(y, m, d)) continue;
+    const nxt = new Date(Date.UTC(y, m, d + 1));
+    const isPreHol = isStateHolidayRB(nxt.getUTCFullYear(), nxt.getUTCMonth(), nxt.getUTCDate());
+    norm += isPreHol ? 6 : 7;
+  }
+  return norm;
 }
 
 function getVacCountdown() {
@@ -129,6 +162,12 @@ function getVacCountdown() {
     if (i > 0 && isVac) return {type: 'next', days: i};
   }
   return null;
+}
+
+function isPastDate(y, m, d) {
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Date.UTC(y, m, d) < todayUtc;
 }
 
 function shiftRange(y, m, d, t) {
@@ -154,6 +193,7 @@ function hasRest16(b, y, m, d, candT) {
 }
 
 function findSwaps(b, y, m, d) {
+  if (isPastDate(y, m, d)) return [];
   const myS = effShift(b, y, m, d);
   if (myS.h === 0 || (myS.mk && myS.mk.pair)) return [];
   const res = [];
@@ -162,7 +202,7 @@ function findSwaps(b, y, m, d) {
     if (ob === b) continue;
     if (baseShift(ob, y, m, d).h !== 0) continue;
     for (let od = 1; od <= daysInM; od++) {
-      if (od === d) continue;
+      if (od === d || isPastDate(y, m, od)) continue;
       if (effShift(b, y, m, od).h !== 0) continue;
       const oS = baseShift(ob, y, m, od);
       if (oS.h === 0) continue;

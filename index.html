@@ -15,16 +15,13 @@
   <div class="top">
     <h1 class="title">График смен</h1>
     <div class="top-acts">
-      <button class="pill-btn my-b" id="bMyBrig">Моя: Бр. 1 ▾</button>
+      <button class="pill-btn my-b" id="bMyBrig">Моя: Бр. 2 ▾</button>
       <button class="pill-btn pri" id="bInstall" style="display:none">Установить</button>
       <button class="icon-btn" id="bTheme" title="Сменить тему">☾</button>
       <button class="pill-btn" id="bToday">Сегодня</button>
     </div>
   </div>
-  <div class="vac-bar" id="vacBar">
-    <span id="vacText"></span>
-    <span id="vacSub" style="opacity:.8;font-size:11px"></span>
-  </div>
+  <div class="vac-bar" id="vacPill"></div>
   <div class="card">
     <div class="tabs" id="bTabs">
       <button class="tab" data-b="1">Бр. 1</button>
@@ -56,7 +53,7 @@
     </div>
   </div>
   <div class="card" id="statsCard">
-    <div class="sec-h" id="statsTitle"><span>Итоги за месяц</span><span class="norm-pill" id="normBadge"></span></div>
+    <div class="sec-h" id="statsTitle">Итоги за месяц</div>
     <div class="stats" id="statsGrid"></div>
   </div>
   <div class="card" id="swapCard">
@@ -67,7 +64,7 @@
     <div class="sec-h" id="markTitle">Отметка на выбранный день</div>
     <div class="pair-ban" id="pairBanner">
       <span id="pairText">Связанная подмена</span>
-      <button class="pill-btn" id="bUnpair" style="height:28px;font-size:11px">Отменить пару</button>
+      <button class="sw-btn" id="bUnpair">Отменить пару</button>
     </div>
     <div class="act-grid" id="mainBtns">
       <button class="act-btn" id="bVac">Отпуск</button>
@@ -77,14 +74,14 @@
     </div>
     <div class="rng-tip" id="rngHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
     <div class="sw-pick" id="swPick">
-      <button class="act-btn" data-sw="day">08–16 День</button>
-      <button class="act-btn" data-sw="eve">16–24 Вечер</button>
-      <button class="act-btn" data-sw="night">00–08 Ночь</button>
-      <button class="act-btn" data-sw="off">Выходной</button>
+      <button class="act-btn sw-opt" data-sw="day">08–16 День</button>
+      <button class="act-btn sw-opt" data-sw="eve">16–24 Вечер</button>
+      <button class="act-btn sw-opt" data-sw="night">00–08 Ночь</button>
+      <button class="act-btn sw-opt" data-sw="off">Выходной</button>
     </div>
     <div class="note-row">
       <input class="note-inp" id="noteInp" placeholder="Заметка к дню...">
-      <button class="act-btn" id="bClr" style="padding:0 12px">Сброс</button>
+      <button class="act-btn" style="padding:0 12px" id="bClr">Сброс</button>
     </div>
   </div>
   <div class="card">
@@ -109,25 +106,25 @@
   <div class="modal">
     <h3 style="margin:0 0 6px;font-size:16px">Выберите вашу бригаду</h3>
     <p style="margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.4">К ней привязываются ваши отпуска и подмены. При переводе в другую бригаду все отметки переедут автоматически.</p>
-    <div class="mo-grid" id="mbGrid">
-      <button class="mo-cell" data-mb="1">Бригада 1</button>
-      <button class="mo-cell" data-mb="2">Бригада 2</button>
-      <button class="mo-cell" data-mb="3">Бригада 3</button>
-      <button class="mo-cell" data-mb="4">Бригада 4</button>
-      <button class="mo-cell" data-mb="5">Бригада 5</button>
+    <div class="mb-grid" id="mbGrid">
+      <button class="mb-opt" data-mb="1">Бригада 1</button>
+      <button class="mb-opt" data-mb="2">Бригада 2</button>
+      <button class="mb-opt" data-mb="3">Бригада 3</button>
+      <button class="mb-opt" data-mb="4">Бригада 4</button>
+      <button class="mb-opt" data-mb="5">Бригада 5</button>
     </div>
-    <button class="pill-btn" style="width:100%" id="closeMb">Закрыть</button>
+    <button class="pill-btn" style="width:100%;margin-top:10px" id="closeMb">Закрыть</button>
   </div>
 </div>
 
 <div class="modal-bg" id="whatsNewModal">
   <div class="modal">
-    <h3 style="margin:0 0 8px;font-size:16px">Что нового в версии 4.0</h3>
+    <h3 style="margin:0 0 8px;font-size:16px">Что нового в версии 4.1</h3>
     <ul style="margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45">
-      <li>Выбор <b>«Моя бригада»</b> с переносом отметок при переводе</li>
-      <li>Свежий голубой цвет для Отпуска и счётчик дней до отдыха</li>
-      <li>Праздники РБ и даты завода (★) + норма часов в итогах</li>
-      <li>Подробные подписи выходных и защита парных подмен</li>
+      <li>Точная заводская норма (35 ч/нед.) на все годы</li>
+      <li>Восстановлены отпуска и подмены + исправлен выбор бригады</li>
+      <li>Подбор подмен работает только на актуальные будущие даты</li>
+      <li>Праздники РБ и даты завода (★) + голубой цвет отпуска</li>
     </ul>
     <button class="pill-btn" style="width:100%" id="closeWn">Понятно</button>
   </div>
