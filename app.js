@@ -10,6 +10,7 @@
   let rangeStart = null;
   let manualSwapOpen = false;
   let deferredPrompt = null;
+  let isAnimating = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -38,47 +39,45 @@
   }
 
   function getDayShiftForRender(b, y, m, d) {
-    const s = effShift(b, y, m, d);
-    if (b === myB && s.mk && s.mk.st === 'part') {
-      const fh = s.mk.h !== undefined ? Number(s.mk.h) : (Number(s.mk.fh) || 0);
-      const ratio = s.h > 0 ? (fh / s.h) : 0;
-      const fnh = Math.round(s.nh * ratio * 10) / 10;
-      const hFmt = Number.isInteger(fh) ? String(fh) : fh.toFixed(1);
-      return {
-        ...s,
-        h: fh,
-        nh: fnh,
-        lbl: `Ув. ${hFmt}ч`,
-        full: `${s.code} (Увольн., факт: ${hFmt} ч)`
-      };
-    }
-    return s;
+    return effShift(b, y, m, d);
   }
 
-  function animateMonthChange(dir) {
+  function animateMonthChange(dir, updateFn) {
     const grid = $('calGrid');
-    if (!grid) {
+    if (!grid || isAnimating) {
+      updateFn();
       renderCalendar();
       return;
     }
-    grid.style.transition = 'none';
-    grid.style.transform = `translate3d(${dir * 36}px, 0, 0)`;
-    grid.style.opacity = '0.35';
-    renderCalendar();
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        grid.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
-        grid.style.transform = 'translate3d(0, 0, 0)';
-        grid.style.opacity = '1';
-      });
-    });
-  }
+    isAnimating = true;
+    const outX = dir > 0 ? -24 : 24;
+    const inX = dir > 0 ? 24 : -24;
 
-  function stepMonth(delta) {
-    viewM += delta;
-    if (viewM < 0) { viewM = 11; viewY--; }
-    if (viewM > 11) { viewM = 0; viewY++; }
-    animateMonthChange(delta);
+    grid.style.transition = 'transform 0.11s ease-in, opacity 0.11s ease-in';
+    grid.style.transform = `translate3d(${outX}px, 0, 0)`;
+    grid.style.opacity = '0';
+
+    setTimeout(() => {
+      updateFn();
+      grid.style.transition = 'none';
+      grid.style.opacity = '0';
+      grid.style.transform = `translate3d(${inX}px, 0, 0)`;
+      renderCalendar();
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          grid.style.transition = 'transform 0.19s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.19s ease-out';
+          grid.style.transform = 'translate3d(0, 0, 0)';
+          grid.style.opacity = '1';
+          setTimeout(() => {
+            grid.style.transition = '';
+            grid.style.transform = '';
+            grid.style.opacity = '';
+            isAnimating = false;
+          }, 200);
+        });
+      });
+    }, 115);
   }
 
   function renderCalendar() {
@@ -277,10 +276,10 @@
     if (partPanel) {
       partPanel.hidden = mk.st !== 'part';
       if (mk.st === 'part') {
-        const curFh = mk.h !== undefined ? Number(mk.h) : (mk.fh !== undefined ? Number(mk.fh) : 4);
-        if ($('partInput')) $('partInput').value = curFh;
+        const curH = mk.h !== undefined ? Number(mk.h) : 4;
+        if ($('partInput')) $('partInput').value = curH;
         document.querySelectorAll('#partPanel [data-h]').forEach(btn => {
-          btn.classList.toggle('active', Number(btn.dataset.h) === curFh);
+          btn.classList.toggle('active', Number(btn.dataset.h) === curH);
         });
       }
     }
@@ -288,23 +287,22 @@
     const manualPanel = $('swapPickPanel');
     if (manualPanel) {
       manualPanel.hidden = !manualSwapOpen;
-      let warnEl = $('restWarn');
-      if (!warnEl) {
-        warnEl = document.createElement('div');
-        warnEl.id = 'restWarn';
-        warnEl.className = 'rest-warn';
-        warnEl.hidden = true;
-        manualPanel.appendChild(warnEl);
-      }
-      if (mk.st === 'swap' && mk.sw && mk.sw !== 'off' && typeof hasRest16 === 'function') {
-        const ok = hasRest16(myB, selY, selM, selD, mk.sw);
-        if (!ok) {
-          warnEl.textContent = '⚠ Внимание: отдых между сменами меньше 16 часов';
+      let warnEl = $('manualRestWarn');
+      if (manualSwapOpen && mk.st === 'swap' && mk.sw && mk.sw !== 'off') {
+        const ok16 = hasRest16(myB, selY, selM, selD, mk.sw);
+        if (!ok16) {
+          if (!warnEl) {
+            warnEl = document.createElement('div');
+            warnEl.id = 'manualRestWarn';
+            warnEl.className = 'rest-warn';
+            manualPanel.appendChild(warnEl);
+          }
+          warnEl.textContent = 'Внимание: отдых между сменами меньше 16 часов';
           warnEl.hidden = false;
-        } else {
+        } else if (warnEl) {
           warnEl.hidden = true;
         }
-      } else {
+      } else if (warnEl) {
         warnEl.hidden = true;
       }
     }
@@ -388,12 +386,24 @@
 
     $('todayBtn')?.addEventListener('click', () => {
       const t = new Date();
-      const changed = viewY !== t.getFullYear() || viewM !== t.getMonth();
-      viewY = selY = t.getFullYear();
-      viewM = selM = t.getMonth();
-      selD = t.getDate();
-      if (changed) animateMonthChange(0);
-      else renderCalendar();
+      const targetY = t.getFullYear();
+      const targetM = t.getMonth();
+      const targetD = t.getDate();
+      const curOrd = viewY * 12 + viewM;
+      const targetOrd = targetY * 12 + targetM;
+      const dir = targetOrd === curOrd ? 0 : (targetOrd > curOrd ? 1 : -1);
+      if (dir === 0) {
+        viewY = selY = targetY;
+        viewM = selM = targetM;
+        selD = targetD;
+        renderCalendar();
+      } else {
+        animateMonthChange(dir, () => {
+          viewY = selY = targetY;
+          viewM = selM = targetM;
+          selD = targetD;
+        });
+      }
     });
 
     $('myBBtn')?.addEventListener('click', () => {
@@ -422,8 +432,19 @@
       });
     });
 
-    $('prevM')?.addEventListener('click', () => stepMonth(-1));
-    $('nextM')?.addEventListener('click', () => stepMonth(1));
+    $('prevM')?.addEventListener('click', () => {
+      animateMonthChange(-1, () => {
+        viewM--;
+        if (viewM < 0) { viewM = 11; viewY--; }
+      });
+    });
+
+    $('nextM')?.addEventListener('click', () => {
+      animateMonthChange(1, () => {
+        viewM++;
+        if (viewM > 11) { viewM = 0; viewY++; }
+      });
+    });
 
     $('monthPickBtn')?.addEventListener('click', () => {
       let pickY = viewY;
@@ -480,7 +501,6 @@
         const oldNote = marks[k] && marks[k].note;
         marks[k] = {st: 'swap', sw};
         if (oldNote) marks[k].note = oldNote;
-        manualSwapOpen = true;
         saveMarks();
         renderCalendar();
       });
@@ -488,11 +508,10 @@
 
     document.querySelectorAll('#partPanel [data-h]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const fh = parseFloat(btn.dataset.h);
+        const val = parseFloat(btn.dataset.h);
         const k = dStr(selY, selM, selD);
         if (marks[k] && marks[k].st === 'part') {
-          marks[k].h = fh;
-          delete marks[k].fh;
+          marks[k].h = val;
           saveMarks();
           renderCalendar();
         }
@@ -501,11 +520,10 @@
 
     $('partApplyBtn')?.addEventListener('click', () => {
       const val = parseFloat(($('partInput')?.value || '').replace(',', '.'));
-      if (!isNaN(val) && val >= 0 && val <= 12) {
+      if (!isNaN(val) && val >= 0 && val <= 8) {
         const k = dStr(selY, selM, selD);
         if (marks[k] && marks[k].st === 'part') {
           marks[k].h = Math.round(val * 10) / 10;
-          delete marks[k].fh;
           saveMarks();
           renderCalendar();
         }
@@ -562,60 +580,60 @@
 
     let touchX = 0;
     let touchY = 0;
-    let lockedDir = null;
+    let swipeLock = null;
     const calCard = document.querySelector('.cal-card');
-    if (calCard) {
+    const gridEl = $('calGrid');
+    if (calCard && gridEl) {
       calCard.addEventListener('touchstart', (e) => {
-        const t = e.touches.item(0);
+        if (isAnimating) return;
+        const t = e.changedTouches.item(0);
         if (!t) return;
         touchX = t.clientX;
         touchY = t.clientY;
-        lockedDir = null;
-        const grid = $('calGrid');
-        if (grid) grid.style.transition = 'none';
+        swipeLock = null;
+        gridEl.style.transition = 'none';
       }, {passive: true});
 
       calCard.addEventListener('touchmove', (e) => {
-        const t = e.touches.item(0);
+        if (isAnimating) return;
+        const t = e.changedTouches.item(0);
         if (!t) return;
         const dx = t.clientX - touchX;
         const dy = t.clientY - touchY;
-        if (!lockedDir && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-          lockedDir = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'h' : 'v';
+        if (!swipeLock) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          swipeLock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'h' : 'v';
         }
-        if (lockedDir === 'h') {
-          const grid = $('calGrid');
-          if (grid) {
-            const clamped = Math.max(-110, Math.min(110, dx * 0.55));
-            grid.style.transform = `translate3d(${clamped}px, 0, 0)`;
-            grid.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 260));
-          }
+        if (swipeLock === 'h') {
+          const damped = Math.max(-70, Math.min(70, dx * 0.45));
+          gridEl.style.transform = `translate3d(${damped}px, 0, 0)`;
+          gridEl.style.opacity = String(Math.max(0.6, 1 - Math.abs(damped) / 180));
         }
       }, {passive: true});
 
       calCard.addEventListener('touchend', (e) => {
+        if (isAnimating) return;
         const t = e.changedTouches.item(0);
-        const grid = $('calGrid');
         if (!t) return;
         const dx = t.clientX - touchX;
-        if (lockedDir === 'h' && Math.abs(dx) > 55) {
-          stepMonth(dx < 0 ? 1 : -1);
-        } else if (grid) {
-          grid.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
-          grid.style.transform = 'translate3d(0, 0, 0)';
-          grid.style.opacity = '1';
+        if (swipeLock === 'h' && Math.abs(dx) > 48) {
+          if (dx < 0) {
+            animateMonthChange(1, () => {
+              viewM++;
+              if (viewM > 11) { viewM = 0; viewY++; }
+            });
+          } else {
+            animateMonthChange(-1, () => {
+              viewM--;
+              if (viewM < 0) { viewM = 11; viewY--; }
+            });
+          }
+        } else {
+          gridEl.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+          gridEl.style.transform = 'translate3d(0, 0, 0)';
+          gridEl.style.opacity = '1';
         }
-        lockedDir = null;
-      }, {passive: true});
-
-      calCard.addEventListener('touchcancel', () => {
-        const grid = $('calGrid');
-        if (grid) {
-          grid.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
-          grid.style.transform = 'translate3d(0, 0, 0)';
-          grid.style.opacity = '1';
-        }
-        lockedDir = null;
+        swipeLock = null;
       }, {passive: true});
     }
 
