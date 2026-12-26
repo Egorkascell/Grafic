@@ -25,17 +25,63 @@ const NORM_BY = {
 };
 
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MONTHS_L = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+const MONTHS_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const BASE_UTC = Date.UTC(2027, 0, 1);
 
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 function dStr(y, m, d) { return `${y}-${pad2(m + 1)}-${pad2(d)}`; }
 function fmtShort(y, m, d) { return `${pad2(d)}.${pad2(m + 1)}`; }
 
+let myB = 1;
+try {
+  const sb = parseInt(localStorage.getItem('sc_my_b') || localStorage.getItem('sc_b') || '1', 10);
+  if (sb >= 1 && sb <= 5) myB = sb;
+} catch (e) {}
+
+let marks = {};
+try {
+  const raw = JSON.parse(localStorage.getItem('sc_marks_v4') || 'null');
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    marks = raw;
+  } else {
+    const old = JSON.parse(localStorage.getItem('sc_marks') || '{}');
+    if (old && typeof old === 'object') {
+      Object.keys(old).forEach(k => {
+        const parts = k.split(':');
+        if (parts.length === 2 && parseInt(parts[0], 10) === myB) marks[parts[1]] = old[k];
+      });
+    }
+  }
+} catch (e) {}
+
+function saveMarks() {
+  try { localStorage.setItem('sc_marks_v4', JSON.stringify(marks)); } catch (e) {}
+}
+
+function setMyBrigade(newB) {
+  myB = newB;
+  try { localStorage.setItem('sc_my_b', String(myB)); } catch (e) {}
+}
+
 function baseShift(b, y, m, d) {
   const diff = Math.round((Date.UTC(y, m, d) - BASE_UTC) / 86400000);
   const idx = (((1 + OFFSETS[b] + diff) % 10) + 10) % 10;
   return CYCLE[idx];
+}
+
+function effShift(b, y, m, d) {
+  const base = baseShift(b, y, m, d);
+  const mk = (b === myB) ? marks[dStr(y, m, d)] : null;
+  if (!mk) return {...base, cust: false, mk: null};
+  if (mk.st === 'vac') return {t: 'vac', code: 'Отп', lbl: 'Отпуск', full: 'Отпуск', h: 0, nh: 0, cust: true, mk};
+  if (mk.st === 'sick') return {t: 'sick', code: 'Бол', lbl: 'Больничн.', full: 'Больничный', h: 0, nh: 0, cust: true, mk};
+  if (mk.st === 'swap' && SWAPS[mk.sw]) {
+    const sw = SWAPS[mk.sw];
+    const lbl = mk.pair ? `За Бр.${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})` : sw.lbl;
+    return {...sw, lbl, cust: true, mk};
+  }
+  return {...base, cust: false, mk};
 }
 
 function getHoliday(y, m, d) {
@@ -64,45 +110,9 @@ function getHoliday(y, m, d) {
   return null;
 }
 
-function loadMarks() {
-  try {
-    const raw = JSON.parse(localStorage.getItem('sc_marks_v4') || '{}');
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
-    const old = JSON.parse(localStorage.getItem('sc_marks') || '{}');
-    const migrated = {};
-    if (old && typeof old === 'object') {
-      const myB = parseInt(localStorage.getItem('sc_my_b') || localStorage.getItem('sc_b') || '1', 10) || 1;
-      Object.keys(old).forEach(k => {
-        const parts = k.split(':');
-        if (parts.length === 2 && parseInt(parts[0], 10) === myB) migrated[parts[1]] = old[k];
-      });
-    }
-    return migrated;
-  } catch (e) { return {}; }
-}
-
-function saveMarks(marks) {
-  try { localStorage.setItem('sc_marks_v4', JSON.stringify(marks)); } catch (e) {}
-}
-
-function getEffShift(b, myB, marks, y, m, d) {
-  const base = baseShift(b, y, m, d);
-  const mk = b === myB ? marks[dStr(y, m, d)] : null;
-  if (!mk) return {...base, cust: false, mk: null};
-  if (mk.st === 'vac') return {t: 'vac', code: 'Отп', lbl: 'Отпуск', full: 'Отпуск', h: 0, nh: 0, cust: true, mk};
-  if (mk.st === 'sick') return {t: 'sick', code: 'Бол', lbl: 'Больничн.', full: 'Больничный', h: 0, nh: 0, cust: true, mk};
-  if (mk.st === 'swap' && SWAPS[mk.sw]) {
-    const sw = SWAPS[mk.sw];
-    const lbl = mk.pair ? `За Бр.${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})` : sw.lbl;
-    return {...sw, lbl, cust: true, mk};
-  }
-  return {...base, cust: false, mk};
-}
-
-function getVacCountdown(marks) {
+function getVacCountdown() {
   const now = new Date();
   const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  let activeEnd = null, nextStart = null;
   for (let i = 0; i <= 60; i++) {
     const dt = new Date(todayUtc + i * 86400000);
     const k = dStr(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
@@ -114,12 +124,80 @@ function getVacCountdown(marks) {
         const k2 = dStr(dt2.getUTCFullYear(), dt2.getUTCMonth(), dt2.getUTCDate());
         if (marks[k2] && marks[k2].st === 'vac') end = j; else break;
       }
-      activeEnd = end + 1;
-      break;
+      return {type: 'active', days: end + 1};
     }
-    if (i > 0 && isVac) { nextStart = i; break; }
+    if (i > 0 && isVac) return {type: 'next', days: i};
   }
-  if (activeEnd !== null) return `Сейчас отпуск (осталось ${activeEnd} дн.)`;
-  if (nextStart !== null) return `До отпуска: ${nextStart} дн.`;
-  return '';
+  return null;
+}
+
+function shiftRange(y, m, d, t) {
+  const base = Date.UTC(y, m, d);
+  if (t === 'day') return [base + 8 * 3600000, base + 16 * 3600000];
+  if (t === 'eve') return [base + 16 * 3600000, base + 24 * 3600000];
+  if (t === 'night') return [base, base + 8 * 3600000];
+  return null;
+}
+
+function hasRest16(b, y, m, d, candT) {
+  const curR = shiftRange(y, m, d, candT);
+  if (!curR) return true;
+  const prevD = new Date(Date.UTC(y, m, d - 1));
+  const prevS = effShift(b, prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate());
+  const prevR = shiftRange(prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate(), prevS.t);
+  if (prevR && (curR[0] - prevR[1]) < 16 * 3600000) return false;
+  const nextD = new Date(Date.UTC(y, m, d + 1));
+  const nextS = effShift(b, nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate());
+  const nextR = shiftRange(nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate(), nextS.t);
+  if (nextR && (nextR[0] - curR[1]) < 16 * 3600000) return false;
+  return true;
+}
+
+function findSwaps(b, y, m, d) {
+  const myS = effShift(b, y, m, d);
+  if (myS.h === 0 || (myS.mk && myS.mk.pair)) return [];
+  const res = [];
+  const daysInM = new Date(y, m + 1, 0).getDate();
+  for (let ob = 1; ob <= 5; ob++) {
+    if (ob === b) continue;
+    if (baseShift(ob, y, m, d).h !== 0) continue;
+    for (let od = 1; od <= daysInM; od++) {
+      if (od === d) continue;
+      if (effShift(b, y, m, od).h !== 0) continue;
+      const oS = baseShift(ob, y, m, od);
+      if (oS.h === 0) continue;
+      if (hasRest16(b, y, m, od, oS.t)) {
+        res.push({ob, od, oShift: oS});
+        break;
+      }
+    }
+  }
+  return res;
+}
+
+function clearPairIfAny(y, m, d) {
+  const k = dStr(y, m, d);
+  const mk = marks[k];
+  if (!mk || !mk.pair) return;
+  const pk = dStr(mk.pair.y, mk.pair.m, mk.pair.d);
+  const pmk = marks[pk];
+  if (pmk && pmk.pair && pmk.pair.y === y && pmk.pair.m === m && pmk.pair.d === d) {
+    if (pmk.note) marks[pk] = {note: pmk.note};
+    else delete marks[pk];
+  }
+}
+
+function applyPair(y, m, d, ob, od) {
+  clearPairIfAny(y, m, d);
+  clearPairIfAny(y, m, od);
+  const oShift = baseShift(ob, y, m, od);
+  const k1 = dStr(y, m, d);
+  const k2 = dStr(y, m, od);
+  const n1 = marks[k1] && marks[k1].note;
+  const n2 = marks[k2] && marks[k2].note;
+  marks[k1] = {st: 'swap', sw: 'off', pair: {b: ob, y, m, d: od}};
+  if (n1) marks[k1].note = n1;
+  marks[k2] = {st: 'swap', sw: oShift.t, pair: {b: ob, y, m, d}};
+  if (n2) marks[k2].note = n2;
+  saveMarks();
 }
