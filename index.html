@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#f8f9fa" id="metaTheme">
+<meta name="theme-color" content="#f4f6f8" id="metaTheme">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>График смен — 5 бригад</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=4.8">
+<link rel="stylesheet" href="style.css?v=5.2">
 </head>
 <body>
 <div class="wrap">
@@ -47,7 +47,9 @@
       <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div class="wknd">Сб</div><div class="wknd">Вс</div>
     </div>
 
-    <div class="grid" id="calGrid"></div>
+    <div class="cal-stage" id="calStage">
+      <div class="grid" id="calGrid"></div>
+    </div>
     <div class="vac-bar" id="vacBar" hidden></div>
   </section>
 
@@ -104,27 +106,29 @@
 
     <div class="sub-panel" id="partPanel" hidden>
       <div class="sub-lbl">Фактически отработано часов в эту смену:</div>
-      <div class="part-row">
-        <button type="button" class="chip-btn" data-h="2">2 ч</button>
-        <button type="button" class="chip-btn" data-h="4">4 ч</button>
-        <button type="button" class="chip-btn" data-h="6">6 ч</button>
-        <button type="button" class="chip-btn" data-h="7">7 ч</button>
-        <input type="number" class="num-inp" id="partInput" min="0.5" max="7.5" step="0.5" value="4" aria-label="Отработано часов">
-        <button type="button" class="mini-btn primary" id="partApplyBtn">Ок</button>
+      <div class="part-manual">
+        <input type="number" class="num-inp" id="partInput" inputmode="decimal" min="0" max="8" step="0.5" placeholder="Например: 4" aria-label="Фактически отработано часов">
+        <button type="button" class="mini-btn primary" id="partApplyBtn">Сохранить</button>
       </div>
     </div>
 
-    <div class="sub-panel" id="rangePanel" hidden>
-      <div class="sub-lbl" id="rangeHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
+    <div class="sub-panel range-card" id="rangePanel" hidden>
+      <div class="range-head">
+        <span class="range-badge" id="rangeBadge">Шаг 1: выберите конец периода</span>
+        <button type="button" class="mini-btn ghost" id="rangeCancelBtn">Отмена</button>
+      </div>
+      <div class="sub-lbl" id="rangeHint">Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничный»</div>
     </div>
 
     <div class="sub-panel" id="swapPickPanel" hidden>
+      <div class="sub-lbl">Выберите смену для ручной подмены:</div>
       <div class="swap-types">
         <button type="button" class="chip-btn" data-sw="day">08–16 День</button>
         <button type="button" class="chip-btn" data-sw="eve">16–24 Вечер</button>
         <button type="button" class="chip-btn" data-sw="night">00–08 Ночь</button>
         <button type="button" class="chip-btn" data-sw="off">Выходной</button>
       </div>
+      <div class="rest-warn" id="restWarn" hidden>Внимание: отдых между сменами меньше 16 часов!</div>
     </div>
 
     <div class="note-row">
@@ -155,7 +159,7 @@
 
 <div class="modal-bg" id="mbModal" hidden>
   <div class="modal">
-    <h3>Выберите вашу бригаду</h3>
+    <h3 id="mbTitle">Выберите вашу бригаду</h3>
     <p class="modal-desc">К ней привязываются ваши отпуска, подмены и увольнительные. При переводе в другую бригаду все отметки переедут автоматически.</p>
     <div class="mb-grid" id="mbGrid">
       <button type="button" class="mb-opt" data-mb="1">Бригада 1</button>
@@ -170,18 +174,18 @@
 
 <div class="modal-bg" id="wnModal" hidden>
   <div class="modal">
-    <h3>Что нового в версии 4.8</h3>
+    <h3>Что нового в версии 5.2</h3>
     <ul class="wn-list">
-      <li>Чистые выходные в сетке календаря и подробные пояснения в расстановке</li>
-      <li>Компактный режим «Все» с начальными часами смен (Б1 08, Б2 16, Б3 00)</li>
-      <li>Кнопка «Увольн.» с учётом фактически отработанных часов в статистике</li>
-      <li>Мгновенное автообновление при выходе новых версий</li>
+      <li>Нативная двухпанельная карусель месяцев при свайпе без вспышек</li>
+      <li>Крупный, читаемый масштаб интерфейса и ячеек календаря</li>
+      <li>Удобный ручной ввод часов для увольнительных и наглядный выбор периода</li>
+      <li>Выбор вашей бригады при первом запуске приложения</li>
     </ul>
     <button type="button" class="modal-close primary" id="wnClose">Понятно</button>
   </div>
 </div>
 
-<script src="core.js?v=4.8"></script>
-<script src="app.js?v=4.8"></script>
+<script src="core.js?v=5.2"></script>
+<script src="app.js?v=5.2"></script>
 </body>
 </html>
