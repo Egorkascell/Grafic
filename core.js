@@ -16,7 +16,7 @@ const SWAPS = {
   day: {t: 'day', code: '08–16', lbl: 'Подм. день', full: '08:00–16:00 (Подмена)', h: 8, nh: 0},
   eve: {t: 'eve', code: '16–24', lbl: 'Подм. веч.', full: '16:00–24:00 (Подмена)', h: 8, nh: 2},
   night: {t: 'night', code: '00–08', lbl: 'Подм. ночь', full: '00:00–08:00 (Подмена)', h: 8, nh: 8},
-  off: {t: 'off', code: 'Вых', lbl: '', full: 'Выходной (Подмена)', h: 0, nh: 0}
+  off: {t: 'off', code: 'Вых', lbl: 'Отгул', full: 'Выходной (Подмена)', h: 0, nh: 0}
 };
 
 const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -80,15 +80,17 @@ function effShift(b, y, m, d) {
   if (mk.st === 'vac') return {t: 'vac', code: 'Отп', lbl: 'Отпуск', full: 'Отпуск', h: 0, nh: 0, cust: true, mk};
   if (mk.st === 'sick') return {t: 'sick', code: 'Бол', lbl: 'Больничн.', full: 'Больничный', h: 0, nh: 0, cust: true, mk};
   if (mk.st === 'part') {
-    const wh = Math.max(0, Math.min(8, parseFloat(mk.h) || 0));
-    const ratio = base.h > 0 ? (wh / base.h) : 0;
-    const nh = Math.round(base.nh * ratio * 10) / 10;
+    const hVal = Math.max(0, Math.min(8, Number(mk.h) || 0));
+    const ratio = base.h > 0 ? (hVal / base.h) : 0;
+    const nhVal = Math.round(base.nh * ratio * 10) / 10;
+    const hFmt = Number.isInteger(hVal) ? String(hVal) : hVal.toFixed(1);
     return {
-      ...base,
-      lbl: `Ув. ${wh}ч`,
-      full: `${base.full} · увольн. (${wh} ч)`,
-      h: wh,
-      nh: nh,
+      t: base.t,
+      code: base.code,
+      lbl: `Ув. ${hFmt}ч`,
+      full: `${base.full} · Увольнит. (${hFmt} ч)`,
+      h: hVal,
+      nh: nhVal,
       cust: true,
       mk
     };
@@ -202,7 +204,7 @@ function findSwaps(b, y, m, d) {
   if (targetUtc < todayUtc) return [];
 
   const myS = effShift(b, y, m, d);
-  if (myS.h === 0 || (myS.mk && myS.mk.pair)) return [];
+  if (myS.h === 0 || (myS.mk && (myS.mk.pair || myS.mk.st === 'part'))) return [];
   const res = [];
   const daysInM = new Date(y, m + 1, 0).getDate();
   const targetStr = dStr(y, m, d);

@@ -1,401 +1,612 @@
-const gridEl = document.getElementById('grid');
-const mTitle = document.getElementById('mTitle');
-const statBox = document.getElementById('statBox');
-const normBadge = document.getElementById('normBadge');
-const mSelect = document.getElementById('mSelect');
-const mGrid = document.getElementById('mGrid');
-const yLbl = document.getElementById('yLbl');
-const selTitle = document.getElementById('selTitle');
-const noteInp = document.getElementById('noteInp');
-const rosterList = document.getElementById('rosterList');
-const rosterTitle = document.getElementById('rosterTitle');
-const swapBox = document.getElementById('swapBox');
-const swapList = document.getElementById('swapList');
-const pairRow = document.getElementById('pairRow');
-const pairTxt = document.getElementById('pairTxt');
-const rangeBanner = document.getElementById('rangeBanner');
-const vacBadge = document.getElementById('vacBadge');
-const myBBtn = document.getElementById('myBBtn');
-const myBModal = document.getElementById('myBModal');
-const myBGrid = document.getElementById('myBGrid');
-const partPanel = document.getElementById('partPanel');
-const partInp = document.getElementById('partInp');
+let curY, curM, selD;
+let viewMode = String(myB);
+let rangeStart = null;
+let pendingPartHours = 4;
 
-const now = new Date();
-let curB = myB;
-let curY = now.getFullYear(), curM = now.getMonth(), pickY = curY;
-let selD = {y: curY, m: curM, d: now.getDate()};
-let rangeMode = false;
+const $ = id => document.getElementById(id);
 
-function updateMyBBtn() {
-  myBBtn.textContent = `Моя: Бр. ${myB} ▾`;
+function initTheme() {
+  const saved = localStorage.getItem('sc_theme');
+  if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  updateThemeBtn();
 }
 
-if (localStorage.getItem('sc_theme') === 'dark') {
-  document.documentElement.classList.add('dark');
-  document.getElementById('themeBtn').textContent = '☀';
+function updateThemeBtn() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const btn = $('themeBtn');
+  if (btn) btn.textContent = isDark ? '☀' : '☾';
 }
 
-document.getElementById('themeBtn').onclick = () => {
-  const isD = document.documentElement.classList.toggle('dark');
-  localStorage.setItem('sc_theme', isD ? 'dark' : 'light');
-  document.getElementById('themeBtn').textContent = isD ? '☀' : '☾';
-};
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('sc_theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('sc_theme', 'dark');
+  }
+  updateThemeBtn();
+}
 
-let deferredPrompt = null;
-const instBtn = document.getElementById('instBtn');
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  instBtn.classList.remove('hide');
-});
-instBtn.onclick = async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  instBtn.classList.add('hide');
-};
-
-function openMyBModal() {
-  myBGrid.innerHTML = '';
+function renderTabs() {
+  const tabs = $('bTabs');
+  if (!tabs) return;
+  let html = '';
   for (let b = 1; b <= 5; b++) {
-    const btn = document.createElement('button');
-    btn.className = 'mb-opt' + (b === myB ? ' active' : '');
-    btn.innerHTML = `<span>Бригада ${b}</span><span>${b === myB ? 'Текущая ✓' : 'Выбрать'}</span>`;
+    const act = viewMode === String(b) ? ' active' : '';
+    html += `<button class="btab${act}" data-v="${b}">Бр. ${b}</button>`;
+  }
+  const allAct = viewMode === 'all' ? ' active' : '';
+  html += `<button class="btab${allAct}" data-v="all">Все</button>`;
+  tabs.innerHTML = html;
+  tabs.querySelectorAll('.btab').forEach(btn => {
     btn.onclick = () => {
-      setMyBrigade(b);
-      curB = b;
-      updateMyBBtn();
-      document.querySelectorAll('.b-tabs button').forEach(x => x.classList.toggle('active', x.dataset.b === String(b)));
-      myBModal.classList.remove('open');
-      render();
+      viewMode = btn.dataset.v;
+      renderAll();
     };
-    myBGrid.appendChild(btn);
-  }
-  myBModal.classList.add('open');
-}
-
-myBBtn.onclick = openMyBModal;
-document.getElementById('myBClose').onclick = () => myBModal.classList.remove('open');
-myBModal.onclick = (e) => { if (e.target === myBModal) myBModal.classList.remove('open'); };
-
-document.querySelectorAll('.b-tabs button').forEach(btn => {
-  btn.classList.toggle('active', btn.dataset.b === String(curB));
-  btn.onclick = () => {
-    document.querySelectorAll('.b-tabs button').forEach(x => x.classList.remove('active'));
-    btn.classList.add('active');
-    curB = btn.dataset.b === 'all' ? 'all' : parseInt(btn.dataset.b, 10);
-    rangeMode = false;
-    partPanel.classList.add('hide');
-    render();
-  };
-});
-
-document.getElementById('prevM').onclick = () => { curM--; if (curM < 0) { curM = 11; curY--; } render(); };
-document.getElementById('nextM').onclick = () => { curM++; if (curM > 11) { curM = 0; curY++; } render(); };
-document.getElementById('todayBtn').onclick = () => {
-  const t = new Date();
-  curY = t.getFullYear(); curM = t.getMonth();
-  selD = {y: curY, m: curM, d: t.getDate()};
-  rangeMode = false;
-  partPanel.classList.add('hide');
-  render();
-};
-
-const calCard = document.getElementById('calCard');
-let touchX = 0, touchY = 0;
-calCard.addEventListener('touchstart', e => {
-  touchX = e.changedTouches[0].screenX;
-  touchY = e.changedTouches[0].screenY;
-}, {passive: true});
-calCard.addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].screenX - touchX;
-  const dy = e.changedTouches[0].screenY - touchY;
-  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-    if (dx < 0) { curM++; if (curM > 11) { curM = 0; curY++; } }
-    else { curM--; if (curM < 0) { curM = 11; curY--; } }
-    render();
-  }
-}, {passive: true});
-
-document.getElementById('mPickBtn').onclick = () => { pickY = curY; renderPicker(); mSelect.classList.add('open'); };
-document.getElementById('mClose').onclick = () => mSelect.classList.remove('open');
-mSelect.onclick = e => { if (e.target === mSelect) mSelect.classList.remove('open'); };
-document.getElementById('prevY').onclick = () => { pickY--; renderPicker(); };
-document.getElementById('nextY').onclick = () => { pickY++; renderPicker(); };
-
-function renderPicker() {
-  yLbl.textContent = pickY;
-  mGrid.innerHTML = '';
-  MONTHS.forEach((name, idx) => {
-    const b = document.createElement('button');
-    b.textContent = name;
-    if (pickY === curY && idx === curM) b.classList.add('active');
-    b.onclick = () => { curY = pickY; curM = idx; mSelect.classList.remove('open'); render(); };
-    mGrid.appendChild(b);
   });
 }
 
-const whatsNew = document.getElementById('whatsNew');
-if (localStorage.getItem('sc_seen_v47') !== '1') {
-  whatsNew.classList.add('open');
-}
-document.getElementById('wnClose').onclick = () => {
-  localStorage.setItem('sc_seen_v47', '1');
-  whatsNew.classList.remove('open');
-};
-
-function applyRange(type, endD) {
-  const s1 = Date.UTC(selD.y, selD.m, selD.d);
-  const s2 = Date.UTC(endD.y, endD.m, endD.d);
-  const from = Math.min(s1, s2), to = Math.max(s1, s2);
-  for (let t = from; t <= to && (t - from) / 86400000 <= 62; t += 86400000) {
-    const dt = new Date(t);
-    const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth(), dd = dt.getUTCDate();
-    clearPairIfAny(yy, mm, dd);
-    const k = dStr(yy, mm, dd);
-    const oldNote = marks[k] && marks[k].note;
-    marks[k] = {st: type};
-    if (oldNote) marks[k].note = oldNote;
+function updateMyBrigadeUI() {
+  const lbl = $('myBLbl');
+  if (lbl) lbl.textContent = `Моя: Бр. ${myB} ▾`;
+  const list = $('mbList');
+  if (list) {
+    let h = '';
+    for (let b = 1; b <= 5; b++) {
+      h += `<button class="mb-opt${b === myB ? ' active' : ''}" data-b="${b}">Бригада ${b}</button>`;
+    }
+    list.innerHTML = h;
+    list.querySelectorAll('.mb-opt').forEach(btn => {
+      btn.onclick = () => {
+        const nb = parseInt(btn.dataset.b, 10);
+        const oldViewWasMy = (viewMode === String(myB));
+        setMyBrigade(nb);
+        if (oldViewWasMy) viewMode = String(myB);
+        closeModal('mbModal');
+        renderAll();
+      };
+    });
   }
-  saveMarks();
-  rangeMode = false;
-  selD = endD;
-  render();
 }
 
-function setSingleMark(st, extra) {
-  clearPairIfAny(selD.y, selD.m, selD.d);
-  const k = dStr(selD.y, selD.m, selD.d);
-  const oldNote = marks[k] && marks[k].note;
-  marks[k] = Object.assign({st}, extra || {});
-  if (oldNote) marks[k].note = oldNote;
-  saveMarks();
-  rangeMode = false;
-  partPanel.classList.add('hide');
-  render();
-}
+function renderCalendar() {
+  const moTitle = $('moTitle');
+  if (moTitle) moTitle.textContent = `${MONTHS[curM]} ${curY} ▾`;
 
-function applyPartHours(hrs) {
-  const val = parseFloat(String(hrs).replace(',', '.'));
-  if (isNaN(val) || val < 0 || val > 12) return;
-  const base = baseShift(myB, selD.y, selD.m, selD.d);
-  const cur = effShift(myB, selD.y, selD.m, selD.d);
-  if (base.h === 0 && cur.h === 0) return;
-  setSingleMark('part', {ph: Math.round(val * 10) / 10});
-}
+  const grid = $('calGrid');
+  if (!grid) return;
 
-document.querySelectorAll('[data-act]').forEach(btn => {
-  btn.onclick = () => {
-    const act = btn.dataset.act;
-    if (act === 'range') {
-      rangeMode = !rangeMode;
-      partPanel.classList.add('hide');
-      render();
-      return;
-    }
-    if (act === 'part') {
-      const base = baseShift(myB, selD.y, selD.m, selD.d);
-      const cur = effShift(myB, selD.y, selD.m, selD.d);
-      if (base.h === 0 && cur.h === 0) return;
-      rangeMode = false;
-      partPanel.classList.toggle('hide');
-      if (!partPanel.classList.contains('hide')) {
-        const mk = marks[dStr(selD.y, selD.m, selD.d)];
-        partInp.value = (mk && mk.st === 'part') ? mk.ph : '4';
-      }
-      return;
-    }
-    if (act === 'reset') {
-      clearPairIfAny(selD.y, selD.m, selD.d);
-      delete marks[dStr(selD.y, selD.m, selD.d)];
-      saveMarks();
-      rangeMode = false;
-      partPanel.classList.add('hide');
-      render();
-      return;
-    }
-    if (act === 'vac' || act === 'sick') {
-      setSingleMark(act);
-    } else {
-      const swMap = {s_day: 'day', s_eve: 'eve', s_night: 'night', s_off: 'off'};
-      setSingleMark('swap', {sw: swMap[act]});
-    }
-  };
-});
-
-document.querySelectorAll('[data-ph]').forEach(btn => {
-  btn.onclick = () => applyPartHours(btn.dataset.ph);
-});
-document.getElementById('partOkBtn').onclick = () => applyPartHours(partInp.value);
-
-document.getElementById('unpairBtn').onclick = () => {
-  clearPairIfAny(selD.y, selD.m, selD.d);
-  delete marks[dStr(selD.y, selD.m, selD.d)];
-  saveMarks();
-  render();
-};
-
-noteInp.oninput = () => {
-  const k = dStr(selD.y, selD.m, selD.d);
-  const val = noteInp.value.trim();
-  if (!marks[k]) marks[k] = {};
-  if (val) marks[k].note = val; else delete marks[k].note;
-  if (Object.keys(marks[k]).length === 0) delete marks[k];
-  saveMarks();
-  renderGridOnly();
-};
-
-function renderGridOnly() {
   const firstDow = (new Date(curY, curM, 1).getDay() + 6) % 7;
   const daysInM = new Date(curY, curM + 1, 0).getDate();
-  const tNow = new Date();
-  gridEl.innerHTML = '';
+  const now = new Date();
+  const isCurMonth = now.getFullYear() === curY && now.getMonth() === curM;
+  const todayD = now.getDate();
 
+  let html = '';
   for (let i = 0; i < firstDow; i++) {
-    const empty = document.createElement('div');
-    empty.className = 'cell empty';
-    gridEl.appendChild(empty);
+    html += '<div class="cell empty"></div>';
   }
+
+  const rStart = rangeStart && rangeStart.y === curY && rangeStart.m === curM ? rangeStart.d : null;
 
   for (let d = 1; d <= daysInM; d++) {
     const dow = (firstDow + d - 1) % 7;
-    const isHol = Boolean(getHoliday(curY, curM, d));
-    const cell = document.createElement('div');
-    cell.className = 'cell' + (dow >= 5 || isHol ? ' wknd' : '');
-    if (tNow.getFullYear() === curY && tNow.getMonth() === curM && tNow.getDate() === d) cell.classList.add('today');
-    if (selD.y === curY && selD.m === curM && selD.d === d) cell.classList.add('selected');
+    const isWknd = dow >= 5;
+    const hol = getHoliday(curY, curM, d);
+    const isSel = d === selD;
+    const isToday = isCurMonth && d === todayD;
+    const isRng = rStart !== null && d >= Math.min(rStart, selD) && d <= Math.max(rStart, selD);
 
-    let topBadges = '';
-    if (isHol) topBadges += '<span class="hol-star">★</span>';
-    if (marks[dStr(curY, curM, d)] && marks[dStr(curY, curM, d)].note) topBadges += '<span class="note-dot"></span>';
+    let cls = 'cell';
+    if (isSel) cls += ' sel';
+    if (isToday) cls += ' today';
+    if (isRng) cls += ' in-range';
 
-    if (curB === 'all') {
-      cell.classList.add('all-mode');
-      let listHtml = '';
+    const topHtml = `<div class="c-top"><span class="c-num${isWknd ? ' wknd' : ''}">${d}</span>${hol ? '<span class="c-star" title="' + hol + '">★</span>' : ''}</div>`;
+
+    if (viewMode === 'all') {
+      cls += ' all-mode';
+      let rows = '';
       for (let b = 1; b <= 5; b++) {
         const s = effShift(b, curY, curM, d);
-        if (s.t === 'day' || s.t === 'eve' || s.t === 'night') {
-          const startH = s.code.slice(0, 2);
-          listHtml += `<div class="mini ${s.t}"><span class="mb">Б${b}</span><span>${startH}</span></div>`;
+        if (s.h > 0) {
+          const hr = s.code.slice(0, 2);
+          rows += `<div class="all-pill t-${s.t}">Б${b} ${hr}</div>`;
         }
       }
-      cell.innerHTML = `<div class="c-top"><span class="d-num">${d}</span><span>${topBadges}</span></div><div class="mini-list">${listHtml}</div>`;
+      html += `<div class="${cls}" data-d="${d}">${topHtml}<div class="all-list">${rows}</div></div>`;
     } else {
-      const s = effShift(curB, curY, curM, d);
-      cell.classList.add(s.t);
-      if (s.cust && curB === myB) topBadges = `<span class="tag-cust">${s.t === 'part' ? 'ув' : 'изм'}</span>` + topBadges;
-      const subHtml = s.lbl ? `<div class="s-sub">${s.lbl}</div>` : '';
-      cell.innerHTML = `<div class="c-top"><span class="d-num">${d}</span><span>${topBadges}</span></div><div class="s-code">${s.code}</div>${subHtml}`;
-    }
-
-    cell.onclick = () => {
-      const clicked = {y: curY, m: curM, d};
-      if (rangeMode) {
-        applyRange('vac', clicked);
+      const b = parseInt(viewMode, 10);
+      const s = effShift(b, curY, curM, d);
+      cls += ` t-${s.t}`;
+      const mk = (b === myB) ? marks[dStr(curY, curM, d)] : null;
+      const badge = mk && mk.note ? '<span class="c-dot"></span>' : '';
+      let bodyHtml = '';
+      if (s.t === 'off' && !s.cust) {
+        bodyHtml = `<div class="c-code off-only">Вых</div>`;
       } else {
-        selD = clicked;
-        partPanel.classList.add('hide');
-        render();
+        bodyHtml = `<div class="c-code">${s.code}</div><div class="c-lbl">${s.lbl}</div>`;
+      }
+      html += `<div class="${cls}" data-d="${d}">${topHtml}${badge}${bodyHtml}</div>`;
+    }
+  }
+
+  grid.innerHTML = html;
+  grid.querySelectorAll('.cell[data-d]').forEach(el => {
+    el.onclick = () => {
+      selD = parseInt(el.dataset.d, 10);
+      renderAll();
+    };
+  });
+}
+
+function renderStats() {
+  const b = viewMode === 'all' ? myB : parseInt(viewMode, 10);
+  const stTitle = $('stTitle');
+  if (stTitle) stTitle.textContent = `Итоги: ${MONTHS_L[curM]} ${curY} (Бр. ${b})`;
+
+  const daysInM = new Date(curY, curM + 1, 0).getDate();
+  let shifts = 0, hours = 0, nightH = 0, offDays = 0;
+
+  for (let d = 1; d <= daysInM; d++) {
+    const s = effShift(b, curY, curM, d);
+    if (s.h > 0) {
+      shifts++;
+      hours += s.h;
+      nightH += s.nh;
+    } else {
+      offDays++;
+    }
+  }
+
+  hours = Math.round(hours * 10) / 10;
+  nightH = Math.round(nightH * 10) / 10;
+
+  const norm = getMonthNorm35(curY, curM);
+  const diff = Math.round((hours - norm) * 10) / 10;
+  const diffStr = diff > 0 ? `+${diff} ч` : `${diff} ч`;
+
+  const stNorm = $('stNorm');
+  if (stNorm) stNorm.textContent = `Норма: ${norm} ч (${diffStr})`;
+  if ($('stShifts')) $('stShifts').textContent = shifts;
+  if ($('stHours')) $('stHours').textContent = `${hours} ч`;
+  if ($('stNight')) $('stNight').textContent = `${nightH} ч`;
+  if ($('stOff')) $('stOff').textContent = offDays;
+
+  const vacEl = $('vacTimer');
+  if (vacEl) {
+    const vt = getVacCountdown();
+    vacEl.textContent = vt;
+    vacEl.style.display = vt ? 'block' : 'none';
+  }
+}
+
+function renderSwaps() {
+  const card = $('swapCard');
+  const list = $('swapList');
+  if (!card || !list) return;
+
+  const b = viewMode === 'all' ? myB : parseInt(viewMode, 10);
+  if (b !== myB) {
+    card.style.display = 'none';
+    return;
+  }
+
+  const cands = findSwaps(myB, curY, curM, selD);
+  if (!cands.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+  const myS = effShift(myB, curY, curM, selD);
+  let html = '';
+  cands.forEach(c => {
+    html += `<div class="swap-item">
+      <div class="swap-info">
+        <div class="swap-main">Бригада ${c.ob} · отработка ${c.od} ${MONTHS_G[curM]}</div>
+        <div class="swap-sub">Вы в ${c.oShift.code} (${c.oShift.lbl}), коллега закроет ${myS.code}</div>
+      </div>
+      <button class="btn-pick" data-ob="${c.ob}" data-od="${c.od}">Выбрать</button>
+    </div>`;
+  });
+  list.innerHTML = html;
+  list.querySelectorAll('.btn-pick').forEach(btn => {
+    btn.onclick = () => {
+      const ob = parseInt(btn.dataset.ob, 10);
+      const od = parseInt(btn.dataset.od, 10);
+      applyPair(curY, curM, selD, ob, od);
+      renderAll();
+    };
+  });
+}
+
+function renderMarkCard() {
+  const card = $('markCard');
+  if (!card) return;
+  const b = viewMode === 'all' ? myB : parseInt(viewMode, 10);
+  if (b !== myB) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  const title = $('mkTitle');
+  if (title) title.textContent = `Отметка: ${selD} ${MONTHS_G[curM]} (Бригада ${myB})`;
+
+  const k = dStr(curY, curM, selD);
+  const mk = marks[k];
+  const base = baseShift(myB, curY, curM, selD);
+
+  const pairRow = $('pairRow');
+  const pairTxt = $('pairTxt');
+  if (pairRow && pairTxt) {
+    if (mk && mk.pair) {
+      pairRow.style.display = 'flex';
+      pairTxt.textContent = `Подмена с Бр. ${mk.pair.b} (${fmtShort(mk.pair.y, mk.pair.m, mk.pair.d)})`;
+    } else {
+      pairRow.style.display = 'none';
+    }
+  }
+
+  const swapSub = $('swapSub');
+  if (swapSub) swapSub.style.display = 'none';
+
+  const partSub = $('partSub');
+  if (partSub) {
+    if (mk && mk.st === 'part') {
+      partSub.style.display = 'block';
+      pendingPartHours = mk.hours;
+      if ($('partCustom')) $('partCustom').value = mk.hours;
+    } else {
+      partSub.style.display = 'none';
+    }
+  }
+  updatePartBtns();
+
+  const rngHint = $('rngHint');
+  if (rngHint) {
+    if (rangeStart) {
+      rngHint.style.display = 'block';
+      rngHint.textContent = `Начало периода: ${fmtShort(rangeStart.y, rangeStart.m, rangeStart.d)}. Выберите конечную дату и нажмите «Отпуск» или «Больничный»`;
+    } else {
+      rngHint.style.display = 'none';
+    }
+  }
+
+  document.querySelectorAll('.mk-btn').forEach(btn => btn.classList.remove('active'));
+  if (mk) {
+    if (mk.st === 'vac' && $('btnVac')) $('btnVac').classList.add('active');
+    if (mk.st === 'sick' && $('btnSick')) $('btnSick').classList.add('active');
+    if (mk.st === 'swap' && $('btnSwap')) $('btnSwap').classList.add('active');
+    if (mk.st === 'part' && $('btnPart')) $('btnPart').classList.add('active');
+  }
+  if (rangeStart && $('btnRange')) $('btnRange').classList.add('active');
+
+  const btnPart = $('btnPart');
+  if (btnPart) {
+    btnPart.disabled = (base.h === 0 && !(mk && mk.st === 'swap' && mk.sw !== 'off'));
+  }
+
+  const noteInp = $('noteInp');
+  if (noteInp) noteInp.value = (mk && mk.note) ? mk.note : '';
+}
+
+function updatePartBtns() {
+  document.querySelectorAll('.part-opt').forEach(btn => {
+    const val = parseFloat(btn.dataset.h);
+    btn.classList.toggle('active', val === pendingPartHours);
+  });
+}
+
+function renderRoster() {
+  const title = $('rosTitle');
+  if (title) title.textContent = `Штатная расстановка — ${selD} ${MONTHS_G[curM]}`;
+  const hol = getHoliday(curY, curM, selD);
+  const holEl = $('rosHol');
+  if (holEl) {
+    holEl.textContent = hol ? `★ ${hol}` : '';
+    holEl.style.display = hol ? 'block' : 'none';
+  }
+
+  const list = $('rosList');
+  if (!list) return;
+  let html = '';
+  for (let b = 1; b <= 5; b++) {
+    const s = effShift(b, curY, curM, selD);
+    html += `<div class="ros-row t-${s.t}">Бригада ${b}: ${s.full}</div>`;
+  }
+  list.innerHTML = html;
+}
+
+function renderAll() {
+  const daysInM = new Date(curY, curM + 1, 0).getDate();
+  if (selD > daysInM) selD = daysInM;
+  updateMyBrigadeUI();
+  renderTabs();
+  renderCalendar();
+  renderStats();
+  renderSwaps();
+  renderMarkCard();
+  renderRoster();
+}
+
+function applyStatus(st) {
+  if (rangeStart) {
+    const d1 = Date.UTC(rangeStart.y, rangeStart.m, rangeStart.d);
+    const d2 = Date.UTC(curY, curM, selD);
+    const start = Math.min(d1, d2);
+    const end = Math.max(d1, d2);
+    for (let t = start; t <= end; t += 86400000) {
+      const dt = new Date(t);
+      const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth(), dd = dt.getUTCDate();
+      clearPairIfAny(yy, mm, dd);
+      const k = dStr(yy, mm, dd);
+      const note = marks[k] && marks[k].note;
+      marks[k] = {st};
+      if (note) marks[k].note = note;
+    }
+    rangeStart = null;
+    saveMarks();
+    renderAll();
+    return;
+  }
+
+  const k = dStr(curY, curM, selD);
+  const cur = marks[k];
+  clearPairIfAny(curY, curM, selD);
+  if (cur && cur.st === st) {
+    if (cur.note) marks[k] = {note: cur.note};
+    else delete marks[k];
+  } else {
+    const note = cur && cur.note;
+    marks[k] = {st};
+    if (note) marks[k].note = note;
+  }
+  saveMarks();
+  renderAll();
+}
+
+function savePartHours(hrs) {
+  const val = Math.round(hrs * 10) / 10;
+  if (isNaN(val) || val < 0.5 || val > 12) return;
+  const k = dStr(curY, curM, selD);
+  const cur = marks[k];
+  clearPairIfAny(curY, curM, selD);
+  const note = cur && cur.note;
+  marks[k] = {st: 'part', hours: val};
+  if (note) marks[k].note = note;
+  saveMarks();
+  renderAll();
+}
+
+function openModal(id) {
+  const el = $(id);
+  if (el) el.classList.add('open');
+}
+
+function closeModal(id) {
+  const el = $(id);
+  if (el) el.classList.remove('open');
+}
+
+function setupControls() {
+  if ($('myBBtn')) $('myBBtn').onclick = () => openModal('mbModal');
+  if ($('mbClose')) $('mbClose').onclick = () => closeModal('mbModal');
+  if ($('themeBtn')) $('themeBtn').onclick = toggleTheme;
+
+  if ($('todayBtn')) {
+    $('todayBtn').onclick = () => {
+      const n = new Date();
+      curY = n.getFullYear();
+      curM = n.getMonth();
+      selD = n.getDate();
+      renderAll();
+    };
+  }
+
+  if ($('prevMo')) {
+    $('prevMo').onclick = () => {
+      curM--;
+      if (curM < 0) { curM = 11; curY--; }
+      renderAll();
+    };
+  }
+
+  if ($('nextMo')) {
+    $('nextMo').onclick = () => {
+      curM++;
+      if (curM > 11) { curM = 0; curY++; }
+      renderAll();
+    };
+  }
+
+  let pickY = curY;
+  const renderMoPicker = () => {
+    if ($('pkYear')) $('pkYear').textContent = pickY;
+    const grid = $('pkGrid');
+    if (!grid) return;
+    let h = '';
+    MONTHS.forEach((mName, idx) => {
+      const act = (pickY === curY && idx === curM) ? ' active' : '';
+      h += `<button class="pk-mo${act}" data-m="${idx}">${mName.slice(0, 3)}</button>`;
+    });
+    grid.innerHTML = h;
+    grid.querySelectorAll('.pk-mo').forEach(btn => {
+      btn.onclick = () => {
+        curY = pickY;
+        curM = parseInt(btn.dataset.m, 10);
+        closeModal('moModal');
+        renderAll();
+      };
+    });
+  };
+
+  if ($('moPickBtn')) {
+    $('moPickBtn').onclick = () => {
+      pickY = curY;
+      renderMoPicker();
+      openModal('moModal');
+    };
+  }
+  if ($('pkPrevY')) $('pkPrevY').onclick = () => { pickY--; renderMoPicker(); };
+  if ($('pkNextY')) $('pkNextY').onclick = () => { pickY++; renderMoPicker(); };
+  if ($('moClose')) $('moClose').onclick = () => closeModal('moModal');
+
+  let touchX = 0;
+  const calCard = $('calCard');
+  if (calCard) {
+    calCard.addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; }, {passive: true});
+    calCard.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 48) {
+        if (dx < 0) { curM++; if (curM > 11) { curM = 0; curY++; } }
+        else { curM--; if (curM < 0) { curM = 11; curY--; } }
+        renderAll();
+      }
+    }, {passive: true});
+  }
+
+  if ($('btnVac')) $('btnVac').onclick = () => applyStatus('vac');
+  if ($('btnSick')) $('btnSick').onclick = () => applyStatus('sick');
+
+  if ($('btnSwap')) {
+    $('btnSwap').onclick = () => {
+      const sub = $('swapSub');
+      if (sub) sub.style.display = sub.style.display === 'none' ? 'flex' : 'none';
+    };
+  }
+
+  document.querySelectorAll('.sw-opt').forEach(btn => {
+    btn.onclick = () => {
+      const sw = btn.dataset.sw;
+      const k = dStr(curY, curM, selD);
+      const cur = marks[k];
+      clearPairIfAny(curY, curM, selD);
+      const note = cur && cur.note;
+      marks[k] = {st: 'swap', sw};
+      if (note) marks[k].note = note;
+      saveMarks();
+      renderAll();
+    };
+  });
+
+  if ($('btnPart')) {
+    $('btnPart').onclick = () => {
+      const sub = $('partSub');
+      if (!sub) return;
+      if (sub.style.display === 'none') {
+        sub.style.display = 'block';
+        if ($('partCustom')) $('partCustom').value = pendingPartHours;
+        updatePartBtns();
+      } else {
+        sub.style.display = 'none';
       }
     };
-    gridEl.appendChild(cell);
-  }
-}
-
-function render() {
-  updateMyBBtn();
-  mTitle.textContent = `${MONTHS[curM]} ${curY}`;
-  const vTxt = getVacCountdown();
-  if (vTxt) { vacBadge.textContent = vTxt; vacBadge.classList.remove('hide'); }
-  else { vacBadge.classList.add('hide'); }
-
-  renderGridOnly();
-
-  const statB = curB === 'all' ? myB : curB;
-  const daysInM = new Date(curY, curM + 1, 0).getDate();
-  let shifts = 0, hrs = 0, nHrs = 0, rest = 0;
-  for (let d = 1; d <= daysInM; d++) {
-    const s = effShift(statB, curY, curM, d);
-    if (s.h > 0) { shifts++; hrs += s.h; nHrs += s.nh; }
-    else if (s.t === 'part' && s.h === 0) { rest++; }
-    else { rest++; }
-  }
-  hrs = Math.round(hrs * 10) / 10;
-  nHrs = Math.round(nHrs * 10) / 10;
-
-  document.getElementById('statTitle').textContent = `Итоги: ${MONTHS_L[curM]} ${curY} (Бр. ${statB})`;
-  const norm = getMonthNorm35(curY, curM);
-  const diff = Math.round((hrs - norm) * 10) / 10;
-  normBadge.textContent = `Норма: ${norm} ч (${diff >= 0 ? '+' + diff : diff} ч)`;
-  statBox.innerHTML = `
-    <div class="stat"><div class="v">${shifts}</div><div class="l">Смен</div></div>
-    <div class="stat"><div class="v">${hrs} ч</div><div class="l">Всего часов</div></div>
-    <div class="stat dark-pill"><div class="v">${nHrs} ч</div><div class="l">Ночных</div></div>
-    <div class="stat"><div class="v">${rest}</div><div class="l">Вых/Отп/Бол</div></div>
-  `;
-
-  const holName = getHoliday(selD.y, selD.m, selD.d);
-  selTitle.textContent = `Отметка: ${selD.d} ${MONTHS_G[selD.m]} ${selD.y} (Бригада ${myB})${holName ? ' · ★ ' + holName : ''}`;
-  rosterTitle.textContent = `Штатная расстановка — ${selD.d} ${MONTHS_G[selD.m]} ${selD.y}${holName ? ' (★ ' + holName + ')' : ''}`;
-
-  rangeBanner.classList.toggle('hide', !rangeMode);
-  document.getElementById('rangeBtn').classList.toggle('active-mode', rangeMode);
-  if (rangeMode) {
-    document.getElementById('rVacBtn').onclick = () => applyRange('vac', selD);
-    document.getElementById('rSickBtn').onclick = () => applyRange('sick', selD);
   }
 
-  const curMk = marks[dStr(selD.y, selD.m, selD.d)];
-  noteInp.value = (curMk && curMk.note) ? curMk.note : '';
-
-  if (curMk && curMk.pair) {
-    pairRow.classList.remove('hide');
-    pairTxt.textContent = `Связанная подмена с Бр.${curMk.pair.b} (${fmtShort(curMk.pair.y, curMk.pair.m, curMk.pair.d)})`;
-  } else {
-    pairRow.classList.add('hide');
-  }
-
-  const sws = findSwaps(myB, selD.y, selD.m, selD.d);
-  if (sws.length > 0) {
-    swapBox.classList.remove('hide');
-    swapList.innerHTML = '';
-    sws.forEach(item => {
-      const row = document.createElement('div');
-      row.className = 'swap-item';
-      const myCur = effShift(myB, selD.y, selD.m, selD.d);
-      row.innerHTML = `<div><b>Бригада ${item.ob} · отработка ${item.od} ${MONTHS_G[selD.m]}</b><span>Вы в ${item.oShift.code} (${item.oShift.lbl}), коллега закроет ${myCur.code}</span></div><button class="btn-pick">Выбрать</button>`;
-      row.querySelector('button').onclick = () => {
-        applyPair(selD.y, selD.m, selD.d, item.ob, item.od);
-        render();
-      };
-      swapList.appendChild(row);
-    });
-  } else {
-    swapBox.classList.add('hide');
-  }
-
-  rosterList.innerHTML = '';
-  for (let b = 1; b <= 5; b++) {
-    const s = effShift(b, selD.y, selD.m, selD.d);
-    const row = document.createElement('div');
-    row.className = 'r-row ' + s.t;
-    row.innerHTML = `<span>Бригада ${b}${b === myB ? ' (Вы)' : ''}: ${s.full}</span><span>${s.cust ? 'изм.' : ''}</span>`;
-    rosterList.appendChild(row);
-  }
-}
-
-if ('serviceWorker' in navigator) {
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
-    refreshing = true;
-    window.location.reload();
+  document.querySelectorAll('.part-opt').forEach(btn => {
+    btn.onclick = () => {
+      pendingPartHours = parseFloat(btn.dataset.h);
+      if ($('partCustom')) $('partCustom').value = pendingPartHours;
+      updatePartBtns();
+    };
   });
-  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(reg => {
-    reg.update();
-  }).catch(() => {});
+
+  if ($('partApply')) {
+    $('partApply').onclick = () => {
+      const inp = $('partCustom');
+      const val = inp && inp.value ? parseFloat(inp.value.replace(',', '.')) : pendingPartHours;
+      savePartHours(val);
+    };
+  }
+
+  if ($('btnRange')) {
+    $('btnRange').onclick = () => {
+      if (rangeStart) rangeStart = null;
+      else rangeStart = {y: curY, m: curM, d: selD};
+      renderAll();
+    };
+  }
+
+  if ($('pairCancel')) {
+    $('pairCancel').onclick = () => {
+      const k = dStr(curY, curM, selD);
+      const cur = marks[k];
+      clearPairIfAny(curY, curM, selD);
+      if (cur && cur.note) marks[k] = {note: cur.note};
+      else delete marks[k];
+      saveMarks();
+      renderAll();
+    };
+  }
+
+  if ($('btnClear')) {
+    $('btnClear').onclick = () => {
+      clearPairIfAny(curY, curM, selD);
+      delete marks[dStr(curY, curM, selD)];
+      rangeStart = null;
+      saveMarks();
+      renderAll();
+    };
+  }
+
+  if ($('noteInp')) {
+    $('noteInp').oninput = e => {
+      const val = e.target.value.trim();
+      const k = dStr(curY, curM, selD);
+      if (!val) {
+        if (marks[k]) {
+          delete marks[k].note;
+          if (!marks[k].st) delete marks[k];
+        }
+      } else {
+        if (!marks[k]) marks[k] = {};
+        marks[k].note = val;
+      }
+      saveMarks();
+      renderCalendar();
+    };
+  }
+
+  if ($('wnClose')) $('wnClose').onclick = () => closeModal('wnModal');
+
+  document.querySelectorAll('.modal-bg').forEach(bg => {
+    bg.onclick = e => {
+      if (e.target === bg) bg.classList.remove('open');
+    };
+  });
 }
 
-render();
+function init() {
+  const now = new Date();
+  curY = now.getFullYear();
+  curM = now.getMonth();
+  selD = now.getDate();
+
+  initTheme();
+  setupControls();
+  renderAll();
+
+  if (localStorage.getItem('sc_wn_v48') !== '1') {
+    openModal('wnModal');
+    localStorage.setItem('sc_wn_v48', '1');
+  }
+
+  if ('serviceWorker' in navigator) {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(reg => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
