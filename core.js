@@ -1,5 +1,6 @@
-const OFFSETS = {1: 0, 2: 4, 3: 6, 4: 9, 5: 8};
+const OFFSETS = {1: 0, 2: 4, 3: 6, 4: 2, 5: 8};
 const CYCLE = [
+  {t: 'off', code: 'Вых', lbl: 'Вых. 1', full: 'Выходной (после 16–24)', h: 0, nh: 0},
   {t: 'day', code: '08–16', lbl: 'День 1', full: '08:00–16:00 (1-й день)', h: 8, nh: 0},
   {t: 'day', code: '08–16', lbl: 'День 2', full: '08:00–16:00 (2-й день)', h: 8, nh: 0},
   {t: 'off', code: 'Вых', lbl: 'Вых.', full: 'Выходной (после 08–16, перед ночью)', h: 0, nh: 0},
@@ -8,8 +9,7 @@ const CYCLE = [
   {t: 'off', code: 'Вых', lbl: 'Вых. 1', full: 'Выходной (1-й после ночи)', h: 0, nh: 0},
   {t: 'off', code: 'Вых', lbl: 'Вых. 2', full: 'Выходной (2-й после ночи)', h: 0, nh: 0},
   {t: 'eve', code: '16–24', lbl: 'Вечер 1', full: '16:00–24:00 (1-й вечер)', h: 8, nh: 2},
-  {t: 'eve', code: '16–24', lbl: 'Вечер 2', full: '16:00–24:00 (2-й вечер)', h: 8, nh: 2},
-  {t: 'off', code: 'Вых', lbl: 'Вых. 1', full: 'Выходной (после 16–24)', h: 0, nh: 0}
+  {t: 'eve', code: '16–24', lbl: 'Вечер 2', full: '16:00–24:00 (2-й вечер)', h: 8, nh: 2}
 ];
 
 const SWAPS = {
@@ -41,19 +41,20 @@ try {
     marks = raw;
   }
   const old = JSON.parse(localStorage.getItem('sc_marks') || '{}');
-  if (old && typeof old === 'object' && !localStorage.getItem('sc_migrated_v41')) {
+  if (old && typeof old === 'object') {
+    let changed = false;
     Object.keys(old).forEach(k => {
       const parts = k.split(':');
       if (parts.length === 2) {
         const bId = parseInt(parts[0], 10);
-        const dtKey = parts[1];
-        if (!marks[dtKey] || bId === myB) {
-          marks[dtKey] = old[k];
+        const datePart = parts[1];
+        if (!marks[datePart] && (bId === myB || !raw)) {
+          marks[datePart] = old[k];
+          changed = true;
         }
       }
     });
-    localStorage.setItem('sc_marks_v4', JSON.stringify(marks));
-    localStorage.setItem('sc_migrated_v41', '1');
+    if (changed) localStorage.setItem('sc_marks_v4', JSON.stringify(marks));
   }
 } catch (e) {}
 
@@ -68,7 +69,7 @@ function setMyBrigade(newB) {
 
 function baseShift(b, y, m, d) {
   const diff = Math.round((Date.UTC(y, m, d) - BASE_UTC) / 86400000);
-  const idx = (((OFFSETS[b] + diff) % 10) + 10) % 10;
+  const idx = (((1 + OFFSETS[b] + diff) % 10) + 10) % 10;
   return CYCLE[idx];
 }
 
@@ -86,12 +87,13 @@ function effShift(b, y, m, d) {
   return {...base, cust: false, mk};
 }
 
-function getStateHoliday(y, m, d) {
+function getHoliday(y, m, d) {
   const k = `${m + 1}-${d}`;
   const fix = {
     '1-1': 'Новый год',
     '1-2': 'Новый год',
     '1-7': 'Рождество Христово',
+    '2-9': 'День рождения завода',
     '3-8': 'День женщин',
     '5-1': 'Праздник труда',
     '5-9': 'День Победы',
@@ -100,6 +102,7 @@ function getStateHoliday(y, m, d) {
     '12-25': 'Рождество Христово'
   };
   if (fix[k]) return fix[k];
+  if (m === 8 && new Date(y, m, d).getDay() === 0 && d <= 7) return 'День нефтепереработчика';
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4;
   const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30;
   const i = Math.floor(c / 4), kk = c % 4, l = (32 + 2 * e + 2 * i - h - kk) % 7;
@@ -110,23 +113,23 @@ function getStateHoliday(y, m, d) {
   return null;
 }
 
-function getHoliday(y, m, d) {
-  const st = getStateHoliday(y, m, d);
-  if (st) return st;
-  if (m === 1 && d === 9) return 'День рождения завода';
-  if (m === 8 && new Date(y, m, d).getDay() === 0 && d <= 7) return 'День нефтепереработчика';
-  return null;
+function isStateHoliday(y, m, d) {
+  const k = `${m + 1}-${d}`;
+  if (k === '2-9') return false;
+  if (m === 8 && new Date(y, m, d).getDay() === 0 && d <= 7) return false;
+  return Boolean(getHoliday(y, m, d));
 }
 
 function getMonthNorm35(y, m) {
   const daysInM = new Date(y, m + 1, 0).getDate();
   let norm = 0;
   for (let d = 1; d <= daysInM; d++) {
-    const dow = new Date(y, m, d).getDay();
+    const dt = new Date(Date.UTC(y, m, d));
+    const dow = dt.getUTCDay();
     if (dow === 0 || dow === 6) continue;
-    if (getStateHoliday(y, m, d)) continue;
-    const nextDt = new Date(y, m, d + 1);
-    const isPreHol = Boolean(getStateHoliday(nextDt.getFullYear(), nextDt.getMonth(), nextDt.getDate()));
+    if (isStateHoliday(y, m, d)) continue;
+    const nextDt = new Date(Date.UTC(y, m, d + 1));
+    const isPreHol = isStateHoliday(nextDt.getUTCFullYear(), nextDt.getUTCMonth(), nextDt.getUTCDate());
     norm += isPreHol ? 6 : 7;
   }
   return norm;
@@ -146,11 +149,11 @@ function getVacCountdown() {
         const k2 = dStr(dt2.getUTCFullYear(), dt2.getUTCMonth(), dt2.getUTCDate());
         if (marks[k2] && marks[k2].st === 'vac') end = j; else break;
       }
-      return {type: 'active', days: end + 1};
+      return `Сейчас отпуск (осталось ${end + 1} дн.)`;
     }
-    if (i > 0 && isVac) return {type: 'next', days: i};
+    if (i > 0 && isVac) return `До отпуска: ${i} дн.`;
   }
-  return null;
+  return '';
 }
 
 function shiftRange(y, m, d, t) {
@@ -161,52 +164,56 @@ function shiftRange(y, m, d, t) {
   return null;
 }
 
-function hasRest16(b, y, m, d, candT, useMarks) {
+function hasRest16(b, y, m, d, candT, overrideDateStr, overrideT) {
   const curR = shiftRange(y, m, d, candT);
   if (!curR) return true;
+  const getS = (dt) => {
+    const yy = dt.getUTCFullYear(), mm = dt.getUTCMonth(), dd = dt.getUTCDate();
+    if (overrideDateStr && dStr(yy, mm, dd) === overrideDateStr) return overrideT;
+    return effShift(b, yy, mm, dd).t;
+  };
   const prevD = new Date(Date.UTC(y, m, d - 1));
-  const prevS = useMarks
-    ? effShift(b, prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate())
-    : baseShift(b, prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate());
-  const prevR = shiftRange(prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate(), prevS.t);
+  const prevR = shiftRange(prevD.getUTCFullYear(), prevD.getUTCMonth(), prevD.getUTCDate(), getS(prevD));
   if (prevR && (curR[0] - prevR[1]) < 16 * 3600000) return false;
-
   const nextD = new Date(Date.UTC(y, m, d + 1));
-  const nextS = useMarks
-    ? effShift(b, nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate())
-    : baseShift(b, nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate());
-  const nextR = shiftRange(nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate(), nextS.t);
+  const nextR = shiftRange(nextD.getUTCFullYear(), nextD.getUTCMonth(), nextD.getUTCDate(), getS(nextD));
   if (nextR && (nextR[0] - curR[1]) < 16 * 3600000) return false;
   return true;
 }
 
-function isPastDate(y, m, d) {
+function findSwaps(b, y, m, d) {
   const now = new Date();
   const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Date.UTC(y, m, d) < todayUtc;
-}
+  const targetUtc = Date.UTC(y, m, d);
+  if (targetUtc < todayUtc) return [];
 
-function findSwaps(b, y, m, d) {
-  if (isPastDate(y, m, d)) return [];
   const myS = effShift(b, y, m, d);
   if (myS.h === 0 || (myS.mk && myS.mk.pair)) return [];
   const res = [];
   const daysInM = new Date(y, m + 1, 0).getDate();
-  for (let ob = 1; ob <= 5; ob++) {
-    if (ob === b) continue;
-    if (baseShift(ob, y, m, d).h !== 0) continue;
-    if (!hasRest16(ob, y, m, d, myS.t, false)) continue;
-    for (let od = 1; od <= daysInM; od++) {
-      if (od === d || isPastDate(y, m, od)) continue;
-      if (effShift(b, y, m, od).h !== 0) continue;
+  const targetStr = dStr(y, m, d);
+
+  for (let od = 1; od <= daysInM; od++) {
+    if (od === d) continue;
+    const odUtc = Date.UTC(y, m, od);
+    if (odUtc < todayUtc) continue;
+    if (effShift(b, y, m, od).h !== 0) continue;
+    const odStr = dStr(y, m, od);
+
+    for (let ob = 1; ob <= 5; ob++) {
+      if (ob === b) continue;
+      if (baseShift(ob, y, m, d).h !== 0) continue;
       const oS = baseShift(ob, y, m, od);
       if (oS.h === 0) continue;
-      if (hasRest16(b, y, m, od, oS.t, true)) {
+
+      const myOk = hasRest16(b, y, m, od, oS.t, targetStr, 'off');
+      const colOk = hasRest16(ob, y, m, d, myS.t, odStr, 'off');
+      if (myOk && colOk) {
         res.push({ob, od, oShift: oS, dist: Math.abs(od - d)});
       }
     }
   }
-  res.sort((a, c) => (a.dist - c.dist) || (a.od - c.od) || (a.ob - c.ob));
+  res.sort((a, b) => a.dist - b.dist || a.od - b.od || a.ob - b.ob);
   return res;
 }
 
