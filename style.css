@@ -254,18 +254,18 @@ html, body {
   touch-action: pan-y;
 }
 
-/* Двухпанельная карусель */
+/* Трёхпанельная карусель */
 .cal-track {
   display: flex;
-  width: 200%;
-  max-width: 200%;
+  width: 300%;
+  max-width: 300%;
   will-change: transform;
 }
 
 .cal-track > .grid {
-  flex: 0 0 50%;
-  width: 50%;
-  max-width: 50%;
+  flex: 0 0 33.333333%;
+  width: 33.333333%;
+  max-width: 33.333333%;
   min-width: 0;
 }
 

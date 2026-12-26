@@ -1,10 +1,10 @@
-const CACHE_NAME = 'grafik-5b-v5.2';
+const CACHE_NAME = 'grafic-5b-v5.3';
 const ASSETS = [
   './',
   './index.html',
-  './style.css',
-  './core.js',
-  './app.js',
+  './style.css?v=5.3',
+  './core.js?v=5.3',
+  './app.js?v=5.3',
   './manifest.json',
   './icon.svg'
 ];
@@ -20,7 +20,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
       )
     ).then(() => self.clients.claim())
   );
@@ -29,37 +33,28 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  event.respondWith(
-    new Promise((resolve) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          caches.match(event.request).then((cached) => {
-            if (cached) resolve(cached);
-          });
-        }
-      }, 1200);
-
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
       fetch(event.request)
         .then((response) => {
-          clearTimeout(timer);
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          if (!settled) {
-            settled = true;
-            resolve(response);
-          }
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return response;
         })
-        .catch(() => {
-          clearTimeout(timer);
-          if (!settled) {
-            settled = true;
-            caches.match(event.request).then((cached) => resolve(cached));
-          }
-        });
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return cached || fetch(event.request).then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      });
     })
   );
 });
