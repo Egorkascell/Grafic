@@ -40,18 +40,45 @@
   function getDayShiftForRender(b, y, m, d) {
     const s = effShift(b, y, m, d);
     if (b === myB && s.mk && s.mk.st === 'part') {
-      const fh = Number(s.mk.fh) || 0;
+      const fh = s.mk.h !== undefined ? Number(s.mk.h) : (Number(s.mk.fh) || 0);
       const ratio = s.h > 0 ? (fh / s.h) : 0;
       const fnh = Math.round(s.nh * ratio * 10) / 10;
+      const hFmt = Number.isInteger(fh) ? String(fh) : fh.toFixed(1);
       return {
         ...s,
         h: fh,
         nh: fnh,
-        lbl: `Ув. ${fh}ч`,
-        full: `${s.code} (Увольн., факт: ${fh} ч)`
+        lbl: `Ув. ${hFmt}ч`,
+        full: `${s.code} (Увольн., факт: ${hFmt} ч)`
       };
     }
     return s;
+  }
+
+  function animateMonthChange(dir) {
+    const grid = $('calGrid');
+    if (!grid) {
+      renderCalendar();
+      return;
+    }
+    grid.style.transition = 'none';
+    grid.style.transform = `translate3d(${dir * 36}px, 0, 0)`;
+    grid.style.opacity = '0.35';
+    renderCalendar();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        grid.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+        grid.style.transform = 'translate3d(0, 0, 0)';
+        grid.style.opacity = '1';
+      });
+    });
+  }
+
+  function stepMonth(delta) {
+    viewM += delta;
+    if (viewM < 0) { viewM = 11; viewY--; }
+    if (viewM > 11) { viewM = 0; viewY++; }
+    animateMonthChange(delta);
   }
 
   function renderCalendar() {
@@ -250,7 +277,7 @@
     if (partPanel) {
       partPanel.hidden = mk.st !== 'part';
       if (mk.st === 'part') {
-        const curFh = mk.fh !== undefined ? Number(mk.fh) : 4;
+        const curFh = mk.h !== undefined ? Number(mk.h) : (mk.fh !== undefined ? Number(mk.fh) : 4);
         if ($('partInput')) $('partInput').value = curFh;
         document.querySelectorAll('#partPanel [data-h]').forEach(btn => {
           btn.classList.toggle('active', Number(btn.dataset.h) === curFh);
@@ -261,6 +288,25 @@
     const manualPanel = $('swapPickPanel');
     if (manualPanel) {
       manualPanel.hidden = !manualSwapOpen;
+      let warnEl = $('restWarn');
+      if (!warnEl) {
+        warnEl = document.createElement('div');
+        warnEl.id = 'restWarn';
+        warnEl.className = 'rest-warn';
+        warnEl.hidden = true;
+        manualPanel.appendChild(warnEl);
+      }
+      if (mk.st === 'swap' && mk.sw && mk.sw !== 'off' && typeof hasRest16 === 'function') {
+        const ok = hasRest16(myB, selY, selM, selD, mk.sw);
+        if (!ok) {
+          warnEl.textContent = '⚠ Внимание: отдых между сменами меньше 16 часов';
+          warnEl.hidden = false;
+        } else {
+          warnEl.hidden = true;
+        }
+      } else {
+        warnEl.hidden = true;
+      }
     }
 
     const noteInp = $('noteInp');
@@ -318,7 +364,7 @@
       else delete marks[k];
     } else {
       marks[k] = {st};
-      if (st === 'part') marks[k].fh = 4;
+      if (st === 'part') marks[k].h = 4;
       if (oldNote) marks[k].note = oldNote;
     }
     saveMarks();
@@ -342,10 +388,12 @@
 
     $('todayBtn')?.addEventListener('click', () => {
       const t = new Date();
+      const changed = viewY !== t.getFullYear() || viewM !== t.getMonth();
       viewY = selY = t.getFullYear();
       viewM = selM = t.getMonth();
       selD = t.getDate();
-      renderCalendar();
+      if (changed) animateMonthChange(0);
+      else renderCalendar();
     });
 
     $('myBBtn')?.addEventListener('click', () => {
@@ -374,17 +422,8 @@
       });
     });
 
-    $('prevM')?.addEventListener('click', () => {
-      viewM--;
-      if (viewM < 0) { viewM = 11; viewY--; }
-      renderCalendar();
-    });
-
-    $('nextM')?.addEventListener('click', () => {
-      viewM++;
-      if (viewM > 11) { viewM = 0; viewY++; }
-      renderCalendar();
-    });
+    $('prevM')?.addEventListener('click', () => stepMonth(-1));
+    $('nextM')?.addEventListener('click', () => stepMonth(1));
 
     $('monthPickBtn')?.addEventListener('click', () => {
       let pickY = viewY;
@@ -441,7 +480,7 @@
         const oldNote = marks[k] && marks[k].note;
         marks[k] = {st: 'swap', sw};
         if (oldNote) marks[k].note = oldNote;
-        manualSwapOpen = false;
+        manualSwapOpen = true;
         saveMarks();
         renderCalendar();
       });
@@ -452,7 +491,8 @@
         const fh = parseFloat(btn.dataset.h);
         const k = dStr(selY, selM, selD);
         if (marks[k] && marks[k].st === 'part') {
-          marks[k].fh = fh;
+          marks[k].h = fh;
+          delete marks[k].fh;
           saveMarks();
           renderCalendar();
         }
@@ -464,7 +504,8 @@
       if (!isNaN(val) && val >= 0 && val <= 12) {
         const k = dStr(selY, selM, selD);
         if (marks[k] && marks[k].st === 'part') {
-          marks[k].fh = Math.round(val * 10) / 10;
+          marks[k].h = Math.round(val * 10) / 10;
+          delete marks[k].fh;
           saveMarks();
           renderCalendar();
         }
@@ -520,20 +561,61 @@
     });
 
     let touchX = 0;
+    let touchY = 0;
+    let lockedDir = null;
     const calCard = document.querySelector('.cal-card');
     if (calCard) {
       calCard.addEventListener('touchstart', (e) => {
-        const t = e.changedTouches.item(0);
-        if (t) touchX = t.clientX;
+        const t = e.touches.item(0);
+        if (!t) return;
+        touchX = t.clientX;
+        touchY = t.clientY;
+        lockedDir = null;
+        const grid = $('calGrid');
+        if (grid) grid.style.transition = 'none';
       }, {passive: true});
-      calCard.addEventListener('touchend', (e) => {
-        const t = e.changedTouches.item(0);
+
+      calCard.addEventListener('touchmove', (e) => {
+        const t = e.touches.item(0);
         if (!t) return;
         const dx = t.clientX - touchX;
-        if (Math.abs(dx) > 55) {
-          if (dx < 0) $('nextM')?.click();
-          else $('prevM')?.click();
+        const dy = t.clientY - touchY;
+        if (!lockedDir && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+          lockedDir = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'h' : 'v';
         }
+        if (lockedDir === 'h') {
+          const grid = $('calGrid');
+          if (grid) {
+            const clamped = Math.max(-110, Math.min(110, dx * 0.55));
+            grid.style.transform = `translate3d(${clamped}px, 0, 0)`;
+            grid.style.opacity = String(Math.max(0.55, 1 - Math.abs(clamped) / 260));
+          }
+        }
+      }, {passive: true});
+
+      calCard.addEventListener('touchend', (e) => {
+        const t = e.changedTouches.item(0);
+        const grid = $('calGrid');
+        if (!t) return;
+        const dx = t.clientX - touchX;
+        if (lockedDir === 'h' && Math.abs(dx) > 55) {
+          stepMonth(dx < 0 ? 1 : -1);
+        } else if (grid) {
+          grid.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+          grid.style.transform = 'translate3d(0, 0, 0)';
+          grid.style.opacity = '1';
+        }
+        lockedDir = null;
+      }, {passive: true});
+
+      calCard.addEventListener('touchcancel', () => {
+        const grid = $('calGrid');
+        if (grid) {
+          grid.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+          grid.style.transform = 'translate3d(0, 0, 0)';
+          grid.style.opacity = '1';
+        }
+        lockedDir = null;
       }, {passive: true});
     }
 
