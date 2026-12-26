@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" id="metaTheme" content="#f8f9fa">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>График смен — 5 бригад</title>
+<style>
+:root{
+  --bg:#f8f9fa;--surf:#ffffff;--surf-2:#f1f3f5;--text:#191c1e;--muted:#5f666c;--outline:#e0e4e8;
+  --pri:#356859;--pri-c:#d4ebe2;--pri-on-c:#13382d;
+  --day-bg:#d8ebe2;--day-bd:#b8dacb;--day-tx:#163b2f;
+  --eve-bg:#f3c6a5;--eve-bd:#e5aa80;--eve-tx:#4a230a;
+  --night-bg:#212932;--night-bd:#151a20;--night-tx:#e6ebe8;--night-sub:#9eb5ac;
+  --off-bg:#f8f9fa;--off-bd:#e9ecef;--off-tx:#868e96;--off-num:#343a40;
+  --vac-bg:#dcfce7;--vac-bd:#bbf7d0;--vac-tx:#14532d;
+  --sick-bg:#ffe4e6;--sick-bd:#fecdd3;--sick-tx:#881337;
+  --elev:0 2px 10px rgba(0,0,0,.04);
+}
+[data-theme="dark"]{
+  --bg:#111417;--surf:#191d21;--surf-2:#23282e;--text:#e6e9ec;--muted:#9aa1a8;--outline:#2e343c;
+  --pri:#8cd0bc;--pri-c:#1e473b;--pri-on-c:#d4ebe2;
+  --day-bg:#1c3b32;--day-bd:#2a574a;--day-tx:#cce8de;
+  --eve-bg:#6e3819;--eve-bd:#944d24;--eve-tx:#fde6d5;
+  --night-bg:#0d1013;--night-bd:#2a313a;--night-tx:#9ad6c3;--night-sub:#82949e;
+  --off-bg:#1f242a;--off-bd:#2b3138;--off-tx:#747d86;--off-num:#cfd5dc;
+  --vac-bg:#14432a;--vac-bd:#226641;--vac-tx:#dcfce7;
+  --sick-bg:#581728;--sick-bd:#7f223a;--sick-tx:#ffe4e6;
+  --elev:0 4px 16px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;overflow-x:hidden;overscroll-behavior-y:contain;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums;line-height:1.25;transition:background .2s,color .2s}
+button,h1,h2,.c-head,.c-body,.wkdays,.month-lbl,.month-sub{user-select:none;-webkit-user-select:none}
+.wrap{max-width:640px;margin:0 auto;padding:10px}
+.card{background:var(--surf);border-radius:20px;padding:12px;box-shadow:var(--elev);border:1px solid var(--outline);margin-bottom:10px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+h1{font-size:17.5px;margin:0;font-weight:800;letter-spacing:-.2px}
+.top-acts{display:flex;align-items:center;gap:6px}
+.icon-btn{background:var(--surf-2);color:var(--text);border:1px solid var(--outline);border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pill-btn{background:var(--pri-c);color:var(--pri-on-c);border:none;border-radius:999px;padding:0 14px;height:36px;font-size:12.5px;font-weight:700;cursor:pointer}
+.inst-btn{background:var(--pri);color:#fff;border:none;border-radius:999px;padding:0 12px;height:36px;font-size:12px;font-weight:700;cursor:pointer;display:none}
+[data-theme="dark"] .inst-btn{color:#0c261f}
+.brig-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--surf-2);padding:4px;border-radius:14px}
+.brig-btn{background:transparent;border:none;border-radius:10px;padding:7px 2px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s}
+.brig-btn.active{background:var(--pri);color:#fff}
+[data-theme="dark"] .brig-btn.active{color:#0c261f}
+.nav-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.nav-arrow{background:var(--surf-2);border:1px solid var(--outline);border-radius:12px;width:38px;height:38px;font-size:17px;font-weight:700;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.month-btn{background:transparent;border:none;font-family:inherit;cursor:pointer;text-align:center;padding:3px 12px;border-radius:12px}
+.month-btn:active{background:var(--surf-2)}
+.month-lbl{font-size:17px;font-weight:800;color:var(--text)}
+.month-sub{font-size:10.5px;color:var(--muted);font-weight:600}
+.cal-box{padding:10px 8px;touch-action:pan-y}
+.wkdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.wkdays div:nth-child(6),.wkdays div:nth-child(7){color:#d9534f}
+.vp{width:100%;overflow:hidden;position:relative}
+.track{display:grid;grid-template-columns:repeat(3,100%);width:100%;transform:translate3d(-100%,0,0);will-change:transform}
+.track.anim{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.slide{width:100%;min-width:0;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:70px;gap:4px;width:100%}
+.grid.all{grid-auto-rows:84px}
+.cell{border:1px solid var(--off-bd);border-radius:12px;height:100%;min-width:0;padding:4px 2px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;background:var(--off-bg);overflow:hidden}
+.cell.empty{border:none;background:transparent;cursor:default}
+.c-day{background:var(--day-bg);border-color:var(--day-bd);color:var(--day-tx)}
+.c-eve{background:var(--eve-bg);border-color:var(--eve-bd);color:var(--eve-tx)}
+.c-night{background:var(--night-bg);border-color:var(--night-bd);color:var(--night-tx)}
+.c-off{background:var(--off-bg);border-color:var(--off-bd);color:var(--off-tx)}
+.c-vac{background:var(--vac-bg);border-color:var(--vac-bd);color:var(--vac-tx)}
+.c-sick{background:var(--sick-bg);border-color:var(--sick-bd);color:var(--sick-tx)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--pri);border-color:var(--pri);z-index:2}
+.c-night.sel{box-shadow:inset 0 0 0 2px #8cd0bc;border-color:#8cd0bc}
+.cell.rng{box-shadow:inset 0 0 0 2px #d9534f}
+.c-head{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.c-num{font-size:13px;font-weight:800;line-height:1}
+.c-off .c-num{color:var(--off-num)}
+.c-off.wknd .c-num{color:#d9534f}
+.c-night .c-num{color:#ffffff}
+.badges{display:flex;align-items:center;gap:2px}
+.b-today{font-size:7.5px;font-weight:800;padding:1px 4px;border-radius:999px;background:#d9534f;color:#fff}
+.b-swap{font-size:8px;font-weight:900;padding:1px 4px;border-radius:999px;background:var(--surf);color:var(--text);border:1px solid var(--outline)}
+.b-note{width:5px;height:5px;border-radius:50%;background:var(--pri);display:inline-block}
+.c-night .b-note{background:#8cd0bc}
+.c-body{text-align:center;line-height:1.1;padding-bottom:1px}
+.c-code{font-size:11.5px;font-weight:800;display:block;letter-spacing:-.2px}
+.c-lbl{font-size:9px;font-weight:600;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.c-night .c-lbl{color:var(--night-sub)}
+.mini-list{display:flex;flex-direction:column;gap:2px;margin-top:2px;font-size:9.5px}
+.m-row{display:flex;justify-content:space-between;padding:1.5px 4px;border-radius:5px;font-weight:800}
+.m-day{background:var(--day-bg);color:var(--day-tx)}
+.m-eve{background:var(--eve-bg);color:var(--eve-tx)}
+.m-night{background:var(--night-bg);color:var(--night-tx)}
+.sec-title{font-size:14.5px;font-weight:800;margin:0 0 9px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.st-box{background:var(--surf-2);padding:9px 2px;border-radius:14px;border:1px solid var(--outline)}
+.st-box.hi{background:var(--night-bg);border-color:var(--night-bd)}
+.st-box.hi .st-v{color:var(--night-tx)}
+.st-box.hi .st-l{color:var(--night-sub)}
+.st-v{font-size:16.5px;font-weight:800}
+.st-l{font-size:10.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.f-list{display:flex;flex-direction:column;gap:8px}
+.f-empty{font-size:12.5px;color:var(--muted);background:var(--surf-2);padding:10px 12px;border-radius:14px;border:1px dashed var(--outline)}
+.f-card{background:var(--surf-2);border:1px solid var(--outline);border-radius:14px;padding:9px 11px}
+.f-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px;font-weight:800}
+.f-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pri-c);color:var(--pri-on-c)}
+.f-sub{font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--outline);background:var(--surf);color:var(--text);border-radius:10px;padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip:active{background:var(--pri-c)}
+.ctag{font-size:10px;padding:1px 5px;border-radius:5px;font-weight:800}
+.ct-day{background:var(--day-bg);color:var(--day-tx)}
+.ct-eve{background:var(--eve-bg);color:var(--eve-tx)}
+.ct-night{background:var(--night-bg);color:var(--night-tx)}
+.pair-banner{display:none;background:var(--eve-bg);border:1px solid var(--eve-bd);border-radius:12px;padding:8px 11px;margin-bottom:8px;justify-content:space-between;align-items:center;gap:8px}
+.pair-banner.show{display:flex}
+.pair-txt{font-size:12px;font-weight:700;color:var(--eve-tx)}
+.pair-cancel{background:#d9534f;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.m-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.m-btn{border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 2px;font-size:11.5px;font-weight:700;cursor:pointer}
+.m-btn.a-vac{background:var(--vac-bg);color:var(--vac-tx);border-color:var(--vac-bd)}
+.m-btn.a-sick{background:var(--sick-bg);color:var(--sick-tx);border-color:var(--sick-bd)}
+.m-btn.a-swap,.m-btn.a-rng{background:var(--pri);color:#fff;border-color:var(--pri)}
+[data-theme="dark"] .m-btn.a-swap,[data-theme="dark"] .m-btn.a-rng{color:#0c261f}
+.rng-hint{display:none;font-size:11.5px;color:var(--pri);font-weight:700;margin-bottom:8px}
+.rng-hint.show{display:block}
+.sw-pick{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:var(--surf-2);padding:6px;border-radius:12px;margin-bottom:8px;border:1px solid var(--outline)}
+.sw-pick.open{display:grid}
+.sw-opt{border:1px solid var(--outline);background:var(--surf);color:var(--text);border-radius:9px;padding:7px 2px;font-size:11px;font-weight:700;cursor:pointer}
+.sw-opt.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
+[data-theme="dark"] .sw-opt.sel{color:#0c261f}
+.note-row{display:flex;gap:6px}
+.inp{flex:1;border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:8px 12px;font-size:13px;font-family:inherit;outline:none}
+.inp:focus{border-color:var(--pri);background:var(--surf)}
+.clr-btn{background:var(--sick-bg);color:var(--sick-tx);border:1px solid var(--sick-bd);border-radius:12px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer}
+.det-list{display:flex;flex-direction:column;gap:5px}
+.det-item{padding:9px 12px;border-radius:12px;font-size:12.5px;font-weight:700;border:1px solid transparent}
+.d-day{background:var(--day-bg);color:var(--day-tx);border-color:var(--day-bd)}
+.d-eve{background:var(--eve-bg);color:var(--eve-tx);border-color:var(--eve-bd)}
+.d-night{background:var(--night-bg);color:var(--night-tx);border-color:var(--night-bd)}
+.d-off{background:var(--off-bg);color:var(--muted);border-color:var(--off-bd)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:11px;font-weight:700;padding:4px 0 20px}
+.leg-p{padding:4px 10px;border-radius:999px;border:1px solid transparent}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:var(--surf);border:1px solid var(--outline);border-radius:24px;padding:18px;width:100%;max-width:340px;box-shadow:0 16px 36px rgba(0,0,0,.3)}
+.yr-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.yr-val{font-size:18px;font-weight:800}
+.mo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.mo-btn{border:1px solid var(--outline);background:var(--surf-2);color:var(--text);border-radius:12px;padding:9px 4px;font-size:13px;font-weight:700;cursor:pointer}
+.mo-btn.cur{background:var(--pri);color:#fff;border-color:var(--pri)}
+[data-theme="dark"] .mo-btn.cur{color:#0c261f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="top-bar">
+      <h1>График смен</h1>
+      <div class="top-acts">
+        <button class="inst-btn" id="instBtn">Установить</button>
+        <button class="icon-btn" id="themeBtn" title="Светлая / Ночная тема">☾</button>
+        <button class="pill-btn" id="todayBtn">Сегодня</button>
+      </div>
+    </div>
+    <div class="brig-grid" id="brigSel">
+      <button class="brig-btn active" data-b="1">Бр. 1</button>
+      <button class="brig-btn" data-b="2">Бр. 2</button>
+      <button class="brig-btn" data-b="3">Бр. 3</button>
+      <button class="brig-btn" data-b="4">Бр. 4</button>
+      <button class="brig-btn" data-b="5">Бр. 5</button>
+      <button class="brig-btn" data-b="all">Все</button>
+    </div>
+  </div>
+
+  <div class="card nav-bar">
+    <button class="nav-arrow" id="prevMo">←</button>
+    <button class="month-btn" id="openJump">
+      <div class="month-lbl" id="moTitle">Декабрь 2026 ▾</div>
+      <div class="month-sub">нажмите для выбора или свайпайте</div>
+    </button>
+    <button class="nav-arrow" id="nextMo">→</button>
+  </div>
+
+  <div class="card cal-box" id="calBox">
+    <div class="wkdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+    <div class="vp" id="vp">
+      <div class="track" id="track">
+        <div class="slide"><div class="grid" id="gPrev"></div></div>
+        <div class="slide"><div class="grid" id="gCurr"></div></div>
+        <div class="slide"><div class="grid" id="gNext"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="statsBox">
+    <h2 class="sec-title" id="statsTitle">Итоги за месяц</h2>
+    <div class="stats" id="statsGrid"></div>
+  </div>
+
+  <div class="card" id="finderBox">
+    <h2 class="sec-title" id="finderTitle">Подбор подмены</h2>
+    <div class="f-list" id="finderList"></div>
+  </div>
+
+  <div class="card" id="marksBox">
+    <h2 class="sec-title" id="marksTitle">Отметка на выбранный день</h2>
+    <div class="pair-banner" id="pairBanner">
+      <div class="pair-txt" id="pairTxt">Связанная подмена</div>
+      <button class="pair-cancel" id="pairCancelBtn">Отменить пару</button>
+    </div>
+    <div class="m-btns">
+      <button class="m-btn" id="bVac">Отпуск</button>
+      <button class="m-btn" id="bSick">Больничный</button>
+      <button class="m-btn" id="bSwap">Подмена</button>
+      <button class="m-btn" id="bRng">Период</button>
+    </div>
+    <div class="rng-hint" id="rngHint">Выберите конечную дату в календаре и нажмите «Отпуск» или «Больничный»</div>
+    <div class="sw-pick" id="swPick">
+      <button class="sw-opt" data-s="day">08–16 День</button>
+      <button class="sw-opt" data-s="eve">16–24 Вечер</button>
+      <button class="sw-opt" data-s="night">00–08 Ночь</button>
+      <button class="sw-opt" data-s="off">Выходной</button>
+    </div>
+    <div class="note-row">
+      <input type="text" class="inp" id="noteInp" placeholder="Заметка к дню...">
+      <button class="clr-btn" id="clrBtn">Сброс</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="sec-title" id="detTitle">Штатная расстановка</h2>
+    <div class="det-list" id="detList"></div>
+  </div>
+
+  <div class="legend">
+    <span class="leg-p" style="background:var(--day-bg);color:var(--day-tx);border-color:var(--day-bd)">☀ 08–16 День</span>
+    <span class="leg-p" style="background:var(--eve-bg);color:var(--eve-tx);border-color:var(--eve-bd)">16–24 Вечер</span>
+    <span class="leg-p" style="background:var(--night-bg);color:var(--night-tx);border-color:var(--night-bd)">☾ 00–08 Ночь</span>
+    <span class="leg-p" style="background:var(--vac-bg);color:var(--vac-tx);border-color:var(--vac-bd)">Отпуск</span>
+    <span class="leg-p" style="background:var(--sick-bg);color:var(--sick-tx);border-color:var(--sick-bd)">Больничный</span>
+    <span class="leg-p" style="background:var(--off-bg);color:var(--off-tx);border-color:var(--off-bd)">Выходной</span>
+  </div>
+</div>
+
+<div class="modal-bg" id="jumpModal">
+  <div class="modal">
+    <div class="yr-bar">
+      <button class="nav-arrow" id="yrPrev">←</button>
+      <div class="yr-val" id="yrVal">2026</div>
+      <button class="nav-arrow" id="yrNext">→</button>
+    </div>
+    <div class="mo-grid" id="moGrid"></div>
+    <button class="pill-btn" style="width:100%" id="closeJump">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const BASE_UTC=Date.UTC(2026,11,1),DAY_MS=86400000;
+const OFFSETS={1:2,2:6,3:8,4:4,5:0};
+const CYCLE=[
+  {code:'16–24',lbl:'Вечер 1',full:'16:00–24:00 (1-й вечер)',t:'eve',h:8,nh:2,s:16,e:24},
+  {code:'16–24',lbl:'Вечер 2',full:'16:00–24:00 (2-й вечер)',t:'eve',h:8,nh:2,s:16,e:24},
+  {code:'Вых',lbl:'Вых.',full:'Выходной',t:'off',h:0,nh:0,s:null,e:null},
+  {code:'08–16',lbl:'День 1',full:'08:00–16:00 (1-й день)',t:'day',h:8,nh:0,s:8,e:16},
+  {code:'08–16',lbl:'День 2',full:'08:00–16:00 (2-й день)',t:'day',h:8,nh:0,s:8,e:16},
+  {code:'Вых',lbl:'Вых.',full:'Выходной (перед ночью)',t:'off',h:0,nh:0,s:null,e:null},
+  {code:'00–08',lbl:'Ночь 1',full:'00:00–08:00 (1-я ночь)',t:'night',h:8,nh:8,s:0,e:8},
+  {code:'00–08',lbl:'Ночь 2',full:'00:00–08:00 (2-я ночь + отсыпной)',t:'night',h:8,nh:8,s:0,e:8},
+  {code:'Вых',lbl:'Вых. 1',full:'Выходной (1-й после ночи)',t:'off',h:0,nh:0,s:null,e:null},
+  {code:'Вых',lbl:'Вых. 2',full:'Выходной (2-й после ночи)',t:'off',h:0,nh:0,s:null,e:null}
+];
+const SWAPS={
+  day:{code:'08–16',lbl:'Подмена',t:'day',h:8,nh:0,s:8,e:16},
+  eve:{code:'16–24',lbl:'Подмена',t:'eve',h:8,nh:2,s:16,e:24},
+  night:{code:'00–08',lbl:'Подмена',t:'night',h:8,nh:8,s:0,e:8},
+  off:{code:'Вых',lbl:'Отгул',t:'off',h:0,nh:0,s:null,e:null}
+};
+const MO_RU=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MO_GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+let curB='1',theme='light',marks={},rngStart=null,rngTouched=false,isAnim=false,defPrompt=null;
+try{
+  const sb=localStorage.getItem('sc_b');
+  if(sb==='all'||['1','2','3','4','5'].includes(sb))curB=sb;
+}catch(e){}
+try{
+  const st=localStorage.getItem('sc_theme');
+  if(st==='dark'||st==='light')theme=st;
+}catch(e){}
+try{
+  const raw=JSON.parse(localStorage.getItem('sc_marks')||'{}');
+  if(raw&&typeof raw==='object'&&!Array.isArray(raw))marks=raw;
+}catch(e){}
+
+const now=new Date();
+let vY=now.getFullYear(),vM=now.getMonth(),selD=new Date(vY,vM,now.getDate());
+try{
+  const sv=JSON.parse(localStorage.getItem('sc_ym')||'null');
+  if(sv&&Number.isInteger(sv.y)&&Number.isInteger(sv.m)&&sv.m>=0&&sv.m<=11){
+    vY=sv.y;vM=sv.m;
+    const maxD=new Date(vY,vM+1,0).getDate();
+    selD=new Date(vY,vM,Math.min(now.getDate(),maxD));
+  }
+}catch(e){}
+let modalY=vY;
+
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',theme);
+  document.getElementById('themeBtn').innerHTML=theme==='dark'?'☀':'☾';
+  const mt=document.getElementById('metaTheme');
+  if(mt)mt.content=theme==='dark'?'#111417':'#f8f9fa';
+}
+document.getElementById('themeBtn').onclick=()=>{
+  theme=theme==='dark'?'light':'dark';
+  try{localStorage.setItem('sc_theme',theme)}catch(e){}
+  applyTheme();
+};
+applyTheme();
+
+const saveMarks=()=>{try{localStorage.setItem('sc_marks',JSON.stringify(marks))}catch(e){}};
+const saveYM=()=>{try{localStorage.setItem('sc_ym',JSON.stringify({y:vY,m:vM}))}catch(e){}};
+const getBNum=()=>curB==='all'?null:parseInt(curB,10);
+const dKey=(b,y,m,d)=>`b${b}_${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const parseKey=k=>{
+  const m=/^b(\d)_(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+  return m?{b:parseInt(m[1],10),y:parseInt(m[2],10),m:parseInt(m[3],10)-1,d:parseInt(m[4],10)}:null;
+};
+const fmtShort=dt=>`${String(dt.getDate()).padStart(2,'0')}.${String(dt.getMonth()+1).padStart(2,'0')}`;
+
+function normSel(){
+  const maxD=new Date(vY,vM+1,0).getDate();
+  const d=Math.min(selD.getDate(),maxD);
+  selD=new Date(vY,vM,d);
+}
+
+function adjMo(y,m,delta){
+  let nm=m+delta,ny=y;
+  if(nm<0){nm=11;ny--}if(nm>11){nm=0;ny++}
+  return{y:ny,m:nm};
+}
+
+function baseShift(b,y,m,d){
+  const diff=Math.round((Date.UTC(y,m,d)-BASE_UTC)/DAY_MS);
+  return CYCLE[(((diff+OFFSETS[b])%10)+10)%10];
+}
+
+function effShift(b,y,m,d){
+  const base=baseShift(b,y,m,d);
+  const raw=marks[dKey(b,y,m,d)];
+  const mk=(raw&&typeof raw==='object')?raw:null;
+  if(!mk)return{...base,cust:false,mk:null};
+  if(mk.st==='vac')return{code:'Отпуск',lbl:'Отпуск',t:'vac',h:0,nh:0,s:null,e:null,cust:true,mk};
+  if(mk.st==='sick')return{code:'Больн.',lbl:'Больничный',t:'sick',h:0,nh:0,s:null,e:null,cust:true,mk};
+  if(mk.st==='swap'&&mk.sw&&SWAPS[mk.sw]){
+    const sw=SWAPS[mk.sw];
+    return{code:sw.code,lbl:mk.pairLbl||sw.lbl,t:sw.t,h:sw.h,nh:sw.nh,s:sw.s,e:sw.e,cust:true,mk};
+  }
+  return{...base,cust:false,mk};
+}
+
+function canWork16(b,y,m,d,target){
+  const cur=effShift(b,y,m,d);
+  if(cur.h>0||cur.t==='vac'||cur.t==='sick')return false;
+  const p=new Date(y,m,d-1),n=new Date(y,m,d+1);
+  const ps=effShift(b,p.getFullYear(),p.getMonth(),p.getDate());
+  const ns=effShift(b,n.getFullYear(),n.getMonth(),n.getDate());
+  if(ps.h>0&&ps.e!==null&&(24-ps.e)+target.s<16)return false;
+  if(ns.h>0&&ns.s!==null&&(24-target.e)+ns.s<16)return false;
+  return true;
+}
+
+function findSwaps(myB,y,m,d){
+  const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  if(new Date(y,m,d).getTime()<t0)return{err:'Прошедшая дата — подбор подмен доступен с сегодняшнего дня.'};
+  const myS=effShift(myB,y,m,d);
+  if(myS.h===0)return{err:'В этот день у вас нет рабочей смены.'};
+  const cands=[];
+  for(let b=1;b<=5;b++){
+    if(b===myB)continue;
+    if(!canWork16(b,y,m,d,myS))continue;
+    const pay=[];
+    for(let off=-14;off<=21;off++){
+      if(off===0)continue;
+      const pd=new Date(y,m,d+off);
+      if(pd.getTime()<t0)continue;
+      const py=pd.getFullYear(),pm=pd.getMonth(),pday=pd.getDate();
+      if(py!==y||pm!==m)continue;
+      const bs=effShift(b,py,pm,pday);
+      if(bs.h===0)continue;
+      if(canWork16(myB,py,pm,pday,bs))pay.push({dt:pd,s:bs});
+    }
+    cands.push({b,pay});
+  }
+  return{myS,cands};
+}
+
+function applyPair(offD,payD,colB){
+  const myB=getBNum();
+  if(!myB)return;
+  if(offD.getFullYear()!==payD.getFullYear()||offD.getMonth()!==payD.getMonth()){
+    alert('Подмена возможна только в пределах одного месяца.');
+    return;
+  }
+  const k1=dKey(myB,offD.getFullYear(),offD.getMonth(),offD.getDate());
+  const k2=dKey(myB,payD.getFullYear(),payD.getMonth(),payD.getDate());
+  if(marks[k1]||marks[k2]){
+    if(!confirm('На одной из выбранных дат уже есть отметка. Перезаписать её?'))return;
+  }
+  const bs=effShift(colB,payD.getFullYear(),payD.getMonth(),payD.getDate());
+  if(!bs.t||bs.h===0)return;
+  const oldNote1=(marks[k1]&&marks[k1].note)||'';
+  const oldNote2=(marks[k2]&&marks[k2].note)||'';
+  marks[k1]={st:'swap',sw:'off',pair:k2,pairLbl:`За Бр.${colB} (${fmtShort(payD)})`,note:oldNote1};
+  marks[k2]={st:'swap',sw:bs.t,pair:k1,pairLbl:`За Бр.${colB} (${fmtShort(offD)})`,note:oldNote2};
+  saveMarks();renderAll();
+}
+
+function cancelPair(k){
+  const mk=marks[k];
+  if(!mk)return;
+  const pk=mk.pair;
+  if(mk.note)marks[k]={note:mk.note};else delete marks[k];
+  if(pk&&marks[pk]){
+    if(marks[pk].note)marks[pk]={note:marks[pk].note};else delete marks[pk];
+  }
+  saveMarks();renderAll();
+}
+
+function renderGrid(el,y,m){
+  const isAll=curB==='all',bNum=getBNum();
+  el.className='grid'+(isAll?' all':'');
+  const first=(new Date(y,m,1).getDay()+6)%7;
+  const days=new Date(y,m+1,0).getDate();
+  let html='';
+  for(let i=0;i<first;i++)html+='<div class="cell empty"></div>';
+  for(let d=1;d<=days;d++){
+    const dow=(first+d-1)%7,wknd=dow>=5;
+    const isToday=y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate();
+    const isSel=y===selD.getFullYear()&&m===selD.getMonth()&&d===selD.getDate();
+    let isRng=false;
+    if(rngStart&&rngTouched){
+      const tCur=new Date(y,m,d).getTime(),t1=rngStart.getTime(),t2=selD.getTime();
+      isRng=tCur>=Math.min(t1,t2)&&tCur<=Math.max(t1,t2);
+    }else if(rngStart){
+      isRng=y===rngStart.getFullYear()&&m===rngStart.getMonth()&&d===rngStart.getDate();
+    }
+    if(isAll){
+      let rows='',hasAnyNote=false;
+      for(let b=1;b<=5;b++){
+        const s=effShift(b,y,m,d);
+        if(s.mk&&s.mk.note)hasAnyNote=true;
+        if(s.t==='day')rows+=`<div class="m-row m-day"><span>Б${b}</span><span>08–16</span></div>`;
+        else if(s.t==='eve')rows+=`<div class="m-row m-eve"><span>Б${b}</span><span>16–24</span></div>`;
+        else if(s.t==='night')rows+=`<div class="m-row m-night"><span>Б${b}</span><span>00–08</span></div>`;
+      }
+      html+=`<div class="cell c-off${wknd?' wknd':''}${isSel?' sel':''}${isRng?' rng':''}" data-d="${d}" data-y="${y}" data-m="${m}">
+        <div class="c-head"><span class="c-num">${d}</span><div class="badges">${hasAnyNote?'<span class="b-note"></span>':''}${isToday?'<span class="b-today">сег</span>':''}</div></div>
+        <div class="mini-list">${rows}</div>
+      </div>`;
+    }else{
+      const s=effShift(bNum,y,m,d);
+      const cls=s.t==='day'?'c-day':s.t==='eve'?'c-eve':s.t==='night'?'c-night':s.t==='vac'?'c-vac':s.t==='sick'?'c-sick':'c-off';
+      const hasSwap=s.mk&&s.mk.st==='swap'&&SWAPS[s.mk.sw];
+      const hasNote=Boolean(s.mk&&s.mk.note);
+      html+=`<div class="cell ${cls}${wknd?' wknd':''}${isSel?' sel':''}${isRng?' rng':''}" data-d="${d}" data-y="${y}" data-m="${m}">
+        <div class="c-head"><span class="c-num">${d}</span><div class="badges">${hasNote?'<span class="b-note"></span>':''}${hasSwap?'<span class="b-swap">⇄</span>':''}${isToday?'<span class="b-today">сег</span>':''}</div></div>
+        <div class="c-body"><span class="c-code">${s.code}</span><span class="c-lbl">${s.lbl}</span></div>
+      </div>`;
+    }
+  }
+  el.innerHTML=html;
+}
+
+function renderSlides(){
+  const p=adjMo(vY,vM,-1),n=adjMo(vY,vM,1);
+  renderGrid(document.getElementById('gPrev'),p.y,p.m);
+  renderGrid(document.getElementById('gCurr'),vY,vM);
+  renderGrid(document.getElementById('gNext'),n.y,n.m);
+  document.getElementById('moTitle').textContent=`${MO_RU[vM]} ${vY} ▾`;
+}
+
+function renderStats(){
+  const box=document.getElementById('statsBox');
+  const bNum=getBNum();
+  if(!bNum){box.style.display='none';return}
+  box.style.display='block';
+  const days=new Date(vY,vM+1,0).getDate();
+  let h=0,sh=0,nh=0,off=0;
+  for(let d=1;d<=days;d++){
+    const s=effShift(bNum,vY,vM,d);
+    h+=s.h;nh+=s.nh;
+    if(s.h>0)sh++;else off++;
+  }
+  document.getElementById('statsTitle').textContent=`Итоги: ${MO_RU[vM].toLowerCase()} ${vY} (Бригада ${bNum})`;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="st-box"><div class="st-v">${h} ч</div><div class="st-l">Всего часов</div></div>
+    <div class="st-box"><div class="st-v">${sh}</div><div class="st-l">Рабочих смен</div></div>
+    <div class="st-box hi"><div class="st-v">${nh} ч</div><div class="st-l">Ночных</div></div>
+    <div class="st-box"><div class="st-v">${off}</div><div class="st-l">Вых/Отп/Бол</div></div>`;
+}
+
+function renderFinder(){
+  const box=document.getElementById('finderBox');
+  const bNum=getBNum();
+  if(!bNum){box.style.display='none';return}
+  box.style.display='block';
+  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
+  document.getElementById('finderTitle').textContent=`Подбор подмены на ${d} ${MO_GEN[m]}`;
+  const res=findSwaps(bNum,y,m,d),list=document.getElementById('finderList');
+  if(res.err){list.innerHTML=`<div class="f-empty">${res.err}</div>`;return}
+  const avail=res.cands.filter(c=>c.pay.length>0);
+  if(!avail.length){list.innerHTML='<div class="f-empty">В этом месяце нет свободных смен для взаимного обмена с соблюдением отдыха ≥ 16 ч.</div>';return}
+  list.innerHTML=avail.map(c=>{
+    const chips=c.pay.map(p=>{
+      const tc=p.s.t==='day'?'ct-day':p.s.t==='eve'?'ct-eve':'ct-night';
+      const ts=`${p.dt.getFullYear()},${p.dt.getMonth()},${p.dt.getDate()}`;
+      return `<button class="chip" onclick="pickSwap(${c.b},${ts})">${p.dt.getDate()} ${MO_GEN[p.dt.getMonth()].slice(0,3)} <span class="ctag ${tc}">${p.s.code}</span></button>`;
+    }).join('');
+    return `<div class="f-card"><div class="f-top"><span>Бригада ${c.b}</span><span class="f-tag">выйдет за вас</span></div><div class="f-sub">Выберите день в этом месяце, когда отработаете за Бригаду ${c.b}:</div><div class="chips">${chips}</div></div>`;
+  }).join('');
+}
+
+window.pickSwap=(colB,py,pm,pd)=>applyPair(new Date(selD.getFullYear(),selD.getMonth(),selD.getDate()),new Date(py,pm,pd),colB);
+
+function renderMarks(){
+  const box=document.getElementById('marksBox');
+  const bNum=getBNum();
+  if(!bNum){box.style.display='none';return}
+  box.style.display='block';
+  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
+  const k=dKey(bNum,y,m,d);
+  const raw=marks[k];
+  const mk=(raw&&typeof raw==='object')?raw:{};
+  document.getElementById('marksTitle').textContent=`Отметка: ${d} ${MO_GEN[m]} ${y} (Бригада ${bNum})`;
+  const pb=document.getElementById('pairBanner');
+  const isPaired=Boolean(mk.pair);
+  if(isPaired){
+    const pk=parseKey(mk.pair);
+    const pTxt=pk?`${pk.d} ${MO_GEN[pk.m]}`:mk.pair;
+    document.getElementById('pairTxt').textContent=`Связанная подмена ↔ ${pTxt}`;
+    pb.classList.add('show');
+    document.getElementById('pairCancelBtn').onclick=()=>cancelPair(k);
+  }else{pb.classList.remove('show')}
+  document.getElementById('bVac').className='m-btn'+(mk.st==='vac'?' a-vac':'');
+  document.getElementById('bSick').className='m-btn'+(mk.st==='sick'?' a-sick':'');
+  const bSw=document.getElementById('bSwap');
+  bSw.style.display=isPaired?'none':'';
+  bSw.className='m-btn'+(mk.st==='swap'?' a-swap':'');
+  document.getElementById('bRng').className='m-btn'+(rngStart?' a-rng':'');
+  const hint=document.getElementById('rngHint');
+  if(rngStart){
+    hint.textContent=`Начало периода: ${fmtShort(rngStart)}. Нажмите конечную дату и выберите «Отпуск» или «Больничный»`;
+    hint.classList.add('show');
+  }else{hint.classList.remove('show')}
+  const sp=document.getElementById('swPick');
+  if(!isPaired&&mk.st==='swap')sp.classList.add('open');else sp.classList.remove('open');
+  document.querySelectorAll('.sw-opt').forEach(el=>{
+    el.classList.toggle('sel',mk.st==='swap'&&mk.sw===el.dataset.s);
+  });
+  const ni=document.getElementById('noteInp');
+  if(document.activeElement!==ni)ni.value=mk.note||'';
+}
+
+function renderDet(){
+  const y=selD.getFullYear(),m=selD.getMonth(),d=selD.getDate();
+  document.getElementById('detTitle').textContent=`Штатная расстановка на ${d} ${MO_GEN[m]} ${y}`;
+  let html='';
+  for(let b=1;b<=5;b++){
+    const s=effShift(b,y,m,d);
+    const cls=s.t==='day'?'d-day':s.t==='eve'?'d-eve':s.t==='night'?'d-night':'d-off';
+    const desc=s.cust?`${s.code} (${s.lbl})`:s.full;
+    const noteStr=(s.mk&&s.mk.note)?` — ${s.mk.note}`:'';
+    html+=`<div class="det-item ${cls}">Бригада ${b}: ${desc}${noteStr}</div>`;
+  }
+  document.getElementById('detList').innerHTML=html;
+}
+
+function renderAll(){
+  normSel();
+  renderSlides();
+  renderStats();
+  renderFinder();
+  renderMarks();
+  renderDet();
+}
+
+function applyRange(st){
+  const bNum=getBNum();
+  if(!bNum||!rngStart)return false;
+  const t1=rngStart.getTime(),t2=selD.getTime();
+  const s=Math.min(t1,t2),e=Math.max(t1,t2);
+  let hasPairs=false;
+  for(let t=s;t<=e;t+=DAY_MS){
+    const dt=new Date(t);
+    const k=dKey(bNum,dt.getFullYear(),dt.getMonth(),dt.getDate());
+    if(marks[k]&&marks[k].pair)hasPairs=true;
+  }
+  if(hasPairs&&!confirm('В выбранном периоде есть связанная подмена — она будет отменена. Продолжить?'))return true;
+  for(let t=s;t<=e;t+=DAY_MS){
+    const dt=new Date(t);
+    const k=dKey(bNum,dt.getFullYear(),dt.getMonth(),dt.getDate());
+    if(marks[k]&&marks[k].pair)cancelPair(k);
+    const oldNote=(marks[k]&&marks[k].note)||'';
+    marks[k]=oldNote?{st,note:oldNote}:{st};
+  }
+  rngStart=null;rngTouched=false;
+  saveMarks();renderAll();
+  return true;
+}
+
+function setStatus(st){
+  const bNum=getBNum();
+  if(!bNum)return;
+  if(rngStart){applyRange(st);return}
+  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
+  const cur=marks[k]||{};
+  if(cur.pair){
+    if(!confirm('На этот день назначена связанная подмена — отменить пару?'))return;
+    cancelPair(k);
+  }
+  if(cur.st===st){
+    if(cur.note)marks[k]={note:cur.note};else delete marks[k];
+  }else{
+    const obj={st};
+    if(st==='swap')obj.sw=cur.sw||'off';
+    if(cur.note)obj.note=cur.note;
+    marks[k]=obj;
+  }
+  saveMarks();renderAll();
+}
+
+document.getElementById('bVac').onclick=()=>setStatus('vac');
+document.getElementById('bSick').onclick=()=>setStatus('sick');
+document.getElementById('bSwap').onclick=()=>setStatus('swap');
+document.getElementById('bRng').onclick=()=>{
+  if(rngStart){rngStart=null;rngTouched=false}
+  else{rngStart=new Date(selD.getFullYear(),selD.getMonth(),selD.getDate());rngTouched=false}
+  renderSlides();renderMarks();
+};
+
+document.querySelectorAll('.sw-opt').forEach(btn=>{
+  btn.onclick=()=>{
+    const bNum=getBNum();
+    if(!bNum)return;
+    const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
+    const cur=marks[k]||{};
+    if(cur.pair)return;
+    const obj={st:'swap',sw:btn.dataset.s};
+    if(cur.note)obj.note=cur.note;
+    marks[k]=obj;
+    saveMarks();renderAll();
+  };
+});
+
+document.getElementById('noteInp').oninput=e=>{
+  const bNum=getBNum();
+  if(!bNum)return;
+  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
+  const v=e.target.value.trim();
+  const cur=marks[k]||{};
+  if(!v&&!cur.st)delete marks[k];
+  else{
+    if(v)cur.note=v;else delete cur.note;
+    marks[k]=cur;
+  }
+  saveMarks();renderSlides();renderDet();
+};
+
+document.getElementById('clrBtn').onclick=()=>{
+  const bNum=getBNum();
+  if(!bNum)return;
+  const k=dKey(bNum,selD.getFullYear(),selD.getMonth(),selD.getDate());
+  if(marks[k]&&marks[k].pair)cancelPair(k);
+  else{delete marks[k];saveMarks();renderAll()}
+};
+
+document.getElementById('brigSel').onclick=e=>{
+  const btn=e.target.closest('.brig-btn');
+  if(!btn)return;
+  curB=btn.dataset.b;
+  rngStart=null;rngTouched=false;
+  try{localStorage.setItem('sc_b',curB)}catch(e){}
+  document.querySelectorAll('.brig-btn').forEach(b=>b.classList.toggle('active',b.dataset.b===curB));
+  renderAll();
+};
+
+const track=document.getElementById('track');
+function goMo(delta){
+  if(isAnim)return;
+  isAnim=true;
+  track.classList.add('anim');
+  track.style.transform=`translate3d(${delta>0?-200:0}%,0,0)`;
+  setTimeout(()=>{
+    const nxt=adjMo(vY,vM,delta);
+    vY=nxt.y;vM=nxt.m;
+    saveYM();
+    track.classList.remove('anim');
+    track.style.transform='translate3d(-100%,0,0)';
+    renderAll();
+    isAnim=false;
+  },250);
+}
+document.getElementById('prevMo').onclick=()=>goMo(-1);
+document.getElementById('nextMo').onclick=()=>goMo(1);
+
+document.getElementById('todayBtn').onclick=()=>{
+  vY=now.getFullYear();vM=now.getMonth();
+  selD=new Date(vY,vM,now.getDate());
+  rngStart=null;rngTouched=false;
+  saveYM();renderAll();
+};
+
+const vp=document.getElementById('vp');
+let sx=0,sy=0,drag=false,horiz=null,wasDrag=false;
+vp.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||isAnim)return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  drag=true;horiz=null;wasDrag=false;
+  track.classList.remove('anim');
+},{passive:true});
+
+vp.addEventListener('touchmove',e=>{
+  if(!drag)return;
+  const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+  if(horiz===null&&(Math.abs(dx)>8||Math.abs(dy)>8))horiz=Math.abs(dx)>Math.abs(dy);
+  if(horiz){
+    wasDrag=true;
+    const pct=(dx/vp.offsetWidth)*100;
+    track.style.transform=`translate3d(${-100+pct}%,0,0)`;
+  }
+},{passive:true});
+
+vp.addEventListener('touchend',e=>{
+  if(!drag)return;
+  drag=false;
+  if(horiz){
+    const dx=e.changedTouches[0].clientX-sx;
+    if(Math.abs(dx)>vp.offsetWidth*0.2)goMo(dx<0?1:-1);
+    else{track.classList.add('anim');track.style.transform='translate3d(-100%,0,0)'}
+  }
+  horiz=null;
+});
+
+document.getElementById('gCurr').onclick=e=>{
+  if(wasDrag){wasDrag=false;return}
+  const cell=e.target.closest('.cell[data-d]');
+  if(!cell)return;
+  selD=new Date(parseInt(cell.dataset.y,10),parseInt(cell.dataset.m,10),parseInt(cell.dataset.d,10));
+  if(rngStart)rngTouched=true;
+  renderSlides();renderFinder();renderMarks();renderDet();
+};
+
+const modal=document.getElementById('jumpModal');
+function renderModal(){
+  document.getElementById('yrVal').textContent=modalY;
+  document.getElementById('moGrid').innerHTML=MO_RU.map((name,idx)=>
+    `<button class="mo-btn${modalY===vY&&idx===vM?' cur':''}" data-m="${idx}">${name.slice(0,3)}</button>`
+  ).join('');
+}
+document.getElementById('openJump').onclick=()=>{modalY=vY;renderModal();modal.classList.add('open')};
+document.getElementById('closeJump').onclick=()=>modal.classList.remove('open');
+modal.onclick=e=>{if(e.target===modal)modal.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))modal.classList.remove('open')});
+document.getElementById('yrPrev').onclick=()=>{modalY--;renderModal()};
+document.getElementById('yrNext').onclick=()=>{modalY++;renderModal()};
+document.getElementById('moGrid').onclick=e=>{
+  const b=e.target.closest('.mo-btn');
+  if(!b)return;
+  vY=modalY;vM=parseInt(b.dataset.m,10);
+  saveYM();
+  modal.classList.remove('open');
+  renderAll();
+};
+
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();defPrompt=e;
+  document.getElementById('instBtn').style.display='inline-block';
+});
+document.getElementById('instBtn').onclick=async()=>{
+  if(!defPrompt)return;
+  defPrompt.prompt();
+  await defPrompt.userChoice;
+  defPrompt=null;
+  document.getElementById('instBtn').style.display='none';
+};
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+document.querySelectorAll('.brig-btn').forEach(b=>b.classList.toggle('active',b.dataset.b===curB));
+renderAll();
+</script>
+</body>
+</html>
