@@ -13,6 +13,13 @@
   --accent-bg: #e6f2ee;
   --accent-text: #1e4d3f;
 
+  --sel-ring: #0ea5e9;
+  --sel-inner: #ffffff;
+  --today-pill-bg: #2d6a58;
+  --today-pill-text: #ffffff;
+  --range-bg: rgba(14, 165, 233, 0.14);
+  --range-border: #0284c7;
+
   --day-bg: #e6f5ee;
   --day-text: #165b3e;
   --eve-bg: #ffedd5;
@@ -40,6 +47,13 @@ body.dark {
   --accent-bg: #1b3830;
   --accent-text: #6ee7b7;
 
+  --sel-ring: #38bdf8;
+  --sel-inner: #0f1419;
+  --today-pill-bg: #3d8b74;
+  --today-pill-text: #ffffff;
+  --range-bg: rgba(56, 189, 248, 0.18);
+  --range-border: #38bdf8;
+
   --day-bg: #163329;
   --day-text: #6ee7b7;
   --eve-bg: #3b2618;
@@ -55,6 +69,93 @@ body.dark {
   --swap-ring: #2dd4bf;
   --wknd: #fb7185;
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Палитра 2: Океан */
+body[data-palette="ocean"] {
+  --accent: #0284c7;
+  --accent-bg: #e0f2fe;
+  --accent-text: #075985;
+  --today-pill-bg: #0284c7;
+  --day-bg: #e0f2fe;
+  --day-text: #075985;
+  --eve-bg: #fef3c7;
+  --eve-text: #92400e;
+  --night-bg: #1e1b4b;
+  --night-text: #eef2ff;
+  --swap-ring: #0284c7;
+}
+
+body.dark[data-palette="ocean"] {
+  --accent: #0ea5e9;
+  --accent-bg: #122c44;
+  --accent-text: #7dd3fc;
+  --today-pill-bg: #0ea5e9;
+  --day-bg: #122c44;
+  --day-text: #7dd3fc;
+  --eve-bg: #3b2a14;
+  --eve-text: #fcd34d;
+  --night-bg: #11102e;
+  --night-text: #e0e7ff;
+  --swap-ring: #38bdf8;
+}
+
+/* Палитра 3: Шалфей и Коралл */
+body[data-palette="sage"] {
+  --accent: #4d7c6f;
+  --accent-bg: #e8f1ee;
+  --accent-text: #2f5248;
+  --today-pill-bg: #4d7c6f;
+  --day-bg: #e8f1ee;
+  --day-text: #2f5248;
+  --eve-bg: #ffe4e6;
+  --eve-text: #9f1239;
+  --night-bg: #2e1f33;
+  --night-text: #f5f3ff;
+  --swap-ring: #e15b64;
+}
+
+body.dark[data-palette="sage"] {
+  --accent: #5e9687;
+  --accent-bg: #1b312b;
+  --accent-text: #99f6e4;
+  --today-pill-bg: #5e9687;
+  --day-bg: #1b312b;
+  --day-text: #99f6e4;
+  --eve-bg: #3d1d26;
+  --eve-text: #fda4af;
+  --night-bg: #1a111e;
+  --night-text: #ede9fe;
+  --swap-ring: #fb7185;
+}
+
+/* Палитра 4: Контрастная классика */
+body[data-palette="contrast"] {
+  --accent: #059669;
+  --accent-bg: #d1fae5;
+  --accent-text: #065f46;
+  --today-pill-bg: #059669;
+  --day-bg: #d1fae5;
+  --day-text: #064e3b;
+  --eve-bg: #fed7aa;
+  --eve-text: #7c2d12;
+  --night-bg: #111827;
+  --night-text: #ffffff;
+  --swap-ring: #059669;
+}
+
+body.dark[data-palette="contrast"] {
+  --accent: #10b981;
+  --accent-bg: #0f382b;
+  --accent-text: #6ee7b7;
+  --today-pill-bg: #10b981;
+  --day-bg: #0f382b;
+  --day-text: #6ee7b7;
+  --eve-bg: #431d0b;
+  --eve-text: #fdba74;
+  --night-bg: #090d14;
+  --night-text: #f9fafb;
+  --swap-ring: #34d399;
 }
 
 [hidden] {
@@ -254,7 +355,6 @@ html, body {
   touch-action: pan-y;
 }
 
-/* Трёхпанельная карусель */
 .cal-track {
   display: flex;
   width: 300%;
@@ -290,7 +390,7 @@ html, body {
   text-align: center;
   cursor: pointer;
   position: relative;
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   background: var(--off-bg);
   color: var(--off-text);
   user-select: none;
@@ -333,12 +433,37 @@ html, body {
   color: var(--sick-text);
 }
 
+/* Яркое выделение "Сегодня" */
 .cell.today {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border-color: var(--today-pill-bg);
 }
 
+.cell.today .c-num {
+  background: var(--today-pill-bg);
+  color: var(--today-pill-text) !important;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-weight: 900;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+/* Живая подсветка периода */
+.cell.in-range {
+  border-color: var(--range-border);
+  border-style: dashed;
+  box-shadow: inset 0 0 0 999px var(--range-bg);
+}
+
+.cell.in-range.range-edge {
+  border-style: solid;
+}
+
+/* Контрастная рамка выбранного дня (видна и на тёмной ночи) */
 .cell.sel {
-  border-color: var(--text);
+  border-color: var(--sel-ring);
+  border-style: solid;
+  box-shadow: inset 0 0 0 1.5px var(--sel-inner), 0 0 0 1px var(--sel-ring);
+  z-index: 2;
 }
 
 .cell.swapped::after {
@@ -362,6 +487,13 @@ html, body {
   font-size: 13px;
   font-weight: 800;
   line-height: 1;
+}
+
+.c-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
 }
 
 .c-num.wknd {
@@ -585,7 +717,7 @@ html, body {
 .act-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 9px;
 }
 
@@ -595,14 +727,15 @@ html, body {
   background: var(--bg);
   color: var(--text);
   border-radius: 11px;
-  padding: 10px 2px;
-  font-size: 12.5px;
+  padding: 10px 1px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: -0.25px;
   cursor: pointer;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 .act-btn.active {
@@ -872,7 +1005,7 @@ html, body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 13px;
+  margin-bottom: 14px;
 }
 
 .mb-opt {
@@ -890,6 +1023,68 @@ html, body {
   background: var(--accent);
   color: #ffffff;
   border-color: var(--accent);
+}
+
+/* Выбор цветовых палитр */
+.pal-sec {
+  margin-bottom: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.pal-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 9px;
+  text-align: center;
+}
+
+.pal-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pal-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 2px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.pal-opt.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.pal-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: block;
+  background: conic-gradient(
+    var(--c1) 0deg 120deg,
+    var(--c2) 120deg 240deg,
+    var(--c3) 240deg 360deg
+  );
+  border: 2px solid var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.pal-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .wn-list {

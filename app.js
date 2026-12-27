@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const APP_VER = '5.3';
+  const APP_VER = '5.4';
+  const PALETTES = ['default', 'ocean', 'sage', 'contrast'];
 
   const now = new Date();
   const state = {
@@ -12,7 +13,8 @@
     ymYear: now.getFullYear(),
     rangeStart: null,
     activePanel: null,
-    isAnimating: false
+    isAnimating: false,
+    palette: 'default'
   };
 
   let deferredPrompt = null;
@@ -30,12 +32,17 @@
 
   function initTheme() {
     let dark = false;
+    let savedPal = 'default';
     try {
       const saved = localStorage.getItem('sc_theme');
       if (saved === 'dark') dark = true;
       else if (saved === 'light') dark = false;
       else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) dark = true;
+
+      const pal = localStorage.getItem('sc_palette');
+      if (pal && PALETTES.includes(pal)) savedPal = pal;
     } catch (e) {}
+    applyPalette(savedPal, false);
     applyTheme(dark);
   }
 
@@ -46,6 +53,24 @@
     const btn = $('themeBtn');
     if (btn) btn.textContent = dark ? '☀' : '☾';
     try { localStorage.setItem('sc_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+
+  function applyPalette(pal, persist = true) {
+    const chosen = PALETTES.includes(pal) ? pal : 'default';
+    state.palette = chosen;
+    if (chosen === 'default') {
+      document.body.removeAttribute('data-palette');
+    } else {
+      document.body.setAttribute('data-palette', chosen);
+    }
+    document.querySelectorAll('#palRow .pal-opt').forEach((btn) => {
+      const active = btn.dataset.pal === chosen;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+    if (persist) {
+      try { localStorage.setItem('sc_palette', chosen); } catch (e) {}
+    }
   }
 
   function initCarousel() {
@@ -177,6 +202,17 @@
     renderAll();
   }
 
+  function getRangeBoundsUtc() {
+    const rs = state.rangeStart;
+    if (!rs) return null;
+    const sUtc = Date.UTC(rs.y, rs.m, rs.d);
+    const eUtc = rs.endY !== undefined ? Date.UTC(rs.endY, rs.endM, rs.endD) : sUtc;
+    return {
+      min: Math.min(sUtc, eUtc),
+      max: Math.max(sUtc, eUtc)
+    };
+  }
+
   function buildMonthGrid(gridEl, y, m) {
     if (!gridEl) return;
     gridEl.innerHTML = '';
@@ -185,6 +221,7 @@
     const daysInM = new Date(y, m + 1, 0).getDate();
     const tNow = new Date();
     const todayObj = { y: tNow.getFullYear(), m: tNow.getMonth(), d: tNow.getDate() };
+    const rangeBounds = getRangeBoundsUtc();
 
     for (let i = 0; i < firstDow; i++) {
       const emp = document.createElement('div');
@@ -202,9 +239,15 @@
       const ds = dStr(y, m, d);
       const mk = marks[ds];
 
+      const curUtc = Date.UTC(y, m, d);
+      const inRange = rangeBounds && curUtc >= rangeBounds.min && curUtc <= rangeBounds.max;
+      const isRangeEdge = rangeBounds && (curUtc === rangeBounds.min || curUtc === rangeBounds.max);
+
       if (state.viewB === 'all') {
         cell.className = 'cell all-cell';
         if (isToday) cell.classList.add('today');
+        if (inRange) cell.classList.add('in-range');
+        if (isRangeEdge) cell.classList.add('range-edge');
         if (isSel) cell.classList.add('sel');
         if (hol) cell.title = hol;
 
@@ -254,6 +297,8 @@
         const sh = effShift(bId, y, m, d);
         cell.className = `cell ${sh.t}`;
         if (isToday) cell.classList.add('today');
+        if (inRange) cell.classList.add('in-range');
+        if (isRangeEdge) cell.classList.add('range-edge');
         if (isSel) cell.classList.add('sel');
         if (sh.cust && sh.mk && sh.mk.st === 'swap') cell.classList.add('swapped');
         cell.title = hol ? `${hol} · ${sh.full}` : sh.full;
@@ -353,6 +398,11 @@
     });
     document.querySelectorAll('#mbGrid .mb-opt').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.mb) === myB);
+    });
+    document.querySelectorAll('#palRow .pal-opt').forEach((btn) => {
+      const active = btn.dataset.pal === state.palette;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
   }
 
@@ -503,10 +553,10 @@
       const rs = state.rangeStart;
       if (rs.endY !== undefined) {
         $('rangeBadge').textContent = `Период: ${fmtShort(rs.y, rs.m, rs.d)} – ${fmtShort(rs.endY, rs.endM, rs.endD)}`;
-        $('rangeHint').textContent = 'Теперь нажмите «Отпуск» или «Больничный», чтобы заполнить весь выбранный период.';
+        $('rangeHint').textContent = 'Теперь нажмите «Отпуск» или «Больничн.», чтобы заполнить весь выбранный период.';
       } else {
         $('rangeBadge').textContent = `Начало: ${fmtShort(rs.y, rs.m, rs.d)} · выберите конец`;
-        $('rangeHint').textContent = 'Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничный».';
+        $('rangeHint').textContent = 'Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничн.».';
       }
     }
 
@@ -686,6 +736,12 @@
       });
     });
 
+    document.querySelectorAll('#palRow .pal-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyPalette(btn.dataset.pal, true);
+      });
+    });
+
     document.querySelectorAll('#bTabs .tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         const val = btn.dataset.b;
@@ -710,12 +766,12 @@
             state.activePanel = null;
             state.rangeStart = { y: state.sel.y, m: state.sel.m, d: state.sel.d };
           }
-          renderMarkPanel();
+          renderAll();
           return;
         }
         state.rangeStart = null;
         state.activePanel = state.activePanel === act ? null : act;
-        renderMarkPanel();
+        renderAll();
         if (state.activePanel === 'part') {
           setTimeout(() => $('partInput').focus(), 30);
         }
@@ -724,7 +780,7 @@
 
     $('rangeCancelBtn').addEventListener('click', () => {
       state.rangeStart = null;
-      renderMarkPanel();
+      renderAll();
     });
 
     $('partApplyBtn').addEventListener('click', () => {

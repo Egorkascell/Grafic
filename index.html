@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=5.3">
+<link rel="stylesheet" href="style.css?v=5.4">
 </head>
 <body>
 <div class="wrap">
@@ -98,7 +98,7 @@
 
     <div class="act-row">
       <button type="button" class="act-btn" data-act="vac">Отпуск</button>
-      <button type="button" class="act-btn" data-act="sick">Больничный</button>
+      <button type="button" class="act-btn" data-act="sick">Больничн.</button>
       <button type="button" class="act-btn" data-act="swap">Подмена</button>
       <button type="button" class="act-btn" data-act="part">Увольн.</button>
       <button type="button" class="act-btn" data-act="range">Период</button>
@@ -117,7 +117,7 @@
         <span class="range-badge" id="rangeBadge">Шаг 1: выберите конец периода</span>
         <button type="button" class="mini-btn ghost" id="rangeCancelBtn">Отмена</button>
       </div>
-      <div class="sub-lbl" id="rangeHint">Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничный»</div>
+      <div class="sub-lbl" id="rangeHint">Нажмите на конечную дату в календаре, затем выберите «Отпуск» или «Больничн.»</div>
     </div>
 
     <div class="sub-panel" id="swapPickPanel" hidden>
@@ -168,24 +168,47 @@
       <button type="button" class="mb-opt" data-mb="4">Бригада 4</button>
       <button type="button" class="mb-opt" data-mb="5">Бригада 5</button>
     </div>
+
+    <div class="pal-sec">
+      <div class="pal-lbl">Цветовая палитра (День / Вечер / Ночь)</div>
+      <div class="pal-row" id="palRow" role="radiogroup" aria-label="Выбор цветовой палитры">
+        <button type="button" class="pal-opt active" data-pal="default" aria-label="Заводская палитра">
+          <span class="pal-dot" style="--c1:#22a06b;--c2:#f59e0b;--c3:#1e293b"></span>
+          <span class="pal-name">Заводская</span>
+        </button>
+        <button type="button" class="pal-opt" data-pal="ocean" aria-label="Палитра Океан">
+          <span class="pal-dot" style="--c1:#0284c7;--c2:#d97706;--c3:#1e1b4b"></span>
+          <span class="pal-name">Океан</span>
+        </button>
+        <button type="button" class="pal-opt" data-pal="sage" aria-label="Палитра Шалфей и Коралл">
+          <span class="pal-dot" style="--c1:#4d7c6f;--c2:#e15b64;--c3:#2e1f33"></span>
+          <span class="pal-name">Шалфей</span>
+        </button>
+        <button type="button" class="pal-opt" data-pal="contrast" aria-label="Палитра Контрастная классика">
+          <span class="pal-dot" style="--c1:#059669;--c2:#ea580c;--c3:#111827"></span>
+          <span class="pal-name">Контраст</span>
+        </button>
+      </div>
+    </div>
+
     <button type="button" class="modal-close" id="mbClose">Закрыть</button>
   </div>
 </div>
 
 <div class="modal-bg" id="wnModal" hidden>
   <div class="modal">
-    <h3>Что нового в версии 5.3</h3>
+    <h3>Что нового в версии 5.4</h3>
     <ul class="wn-list">
-      <li>Нативная трёхпанельная карусель месяцев при свайпе без вспышек</li>
-      <li>Крупный, читаемый масштаб интерфейса и ячеек календаря</li>
-      <li>Удобный ручной ввод часов для увольнительных и наглядный выбор периода</li>
-      <li>Выбор вашей бригады при первом запуске приложения</li>
+      <li>Чёткая контрастная рамка выбранного дня, которая отлично видна даже на ночных сменах</li>
+      <li>Яркая цветная капсула на числе «Сегодня» во всех бригадах и во вкладке «Все»</li>
+      <li>Живая подсветка диапазона в календаре сразу при выборе дат в режиме «Период»</li>
+      <li>Выбор из 4 цветовых палитр (День / Вечер / Ночь) в окне выбора бригады</li>
     </ul>
     <button type="button" class="modal-close primary" id="wnClose">Понятно</button>
   </div>
 </div>
 
-<script src="core.js?v=5.3"></script>
-<script src="app.js?v=5.3"></script>
+<script src="core.js?v=5.4"></script>
+<script src="app.js?v=5.4"></script>
 </body>
 </html>
