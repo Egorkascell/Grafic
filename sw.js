@@ -1,10 +1,10 @@
-const CACHE_NAME = 'grafic-5b-v5.5';
+const CACHE_NAME = 'grafic-5b-v5.6';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=5.5',
-  './core.js?v=5.5',
-  './app.js?v=5.5',
+  './style.css?v=5.6',
+  './core.js?v=5.6',
+  './app.js?v=5.6',
   './manifest.json',
   './icon.svg'
 ];

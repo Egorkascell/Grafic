@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=5.5">
+<link rel="stylesheet" href="style.css?v=5.6">
 </head>
 <body>
 <div class="wrap">
@@ -18,7 +18,7 @@
     <h1>График смен</h1>
     <div class="hdr-acts">
       <button type="button" class="pill-btn" id="myBBtn">Моя: Бр. 2 ▾</button>
-      <button type="button" class="pill-btn" id="installBtn" hidden>Установить</button>
+      <button type="button" class="pill-btn" id="installBtn">Установить</button>
       <button type="button" class="pill-btn icon-only" id="themeBtn" aria-label="Сменить тему">☾</button>
       <button type="button" class="pill-btn" id="todayBtn">Сегодня</button>
     </div>
@@ -195,20 +195,32 @@
   </div>
 </div>
 
+<div class="modal-bg" id="instModal" hidden>
+  <div class="modal">
+    <h3>Установка приложения</h3>
+    <p class="modal-desc" id="instDesc">Чтобы добавить «График смен» на главный экран и пользоваться им офлайн как обычным приложением:</p>
+    <ul class="wn-list" id="instSteps">
+      <li><strong>Android (Chrome / Яндекс / Edge):</strong> откройте меню браузера (⋮) и нажмите «Установить приложение» или «Добавить на гл. экран».</li>
+      <li><strong>iPhone / iPad (Safari):</strong> нажмите кнопку «Поделиться» (квадрат со стрелкой вверх) внизу экрана и выберите «На экран „Домой“».</li>
+      <li><strong>Если открыто внутри Telegram / Viber:</strong> нажмите «⋮» и выберите «Открыть в браузере».</li>
+    </ul>
+    <button type="button" class="modal-close primary" id="instClose">Понятно</button>
+  </div>
+</div>
+
 <div class="modal-bg" id="wnModal" hidden>
   <div class="modal">
-    <h3>Что нового в версии 5.4</h3>
+    <h3>Что нового в версии 5.6</h3>
     <ul class="wn-list">
-      <li>Чёткая контрастная рамка выбранного дня, которая отлично видна даже на ночных сменах</li>
-      <li>Яркая цветная капсула на числе «Сегодня» во всех бригадах и во вкладке «Все»</li>
-      <li>Живая подсветка диапазона в календаре сразу при выборе дат в режиме «Период»</li>
-      <li>Выбор из 4 цветовых палитр (День / Вечер / Ночь) в окне выбора бригады</li>
+      <li>Хронологический порядок смен во вкладке «Все»: Ночь (00–08) → День (08–16) → Вечер (16–24)</li>
+      <li>Аккуратные отступы во вкладке «Все» — плашки не сдвигаются и не обрезаются рамкой выбора</li>
+      <li>Кнопка «Установить» всегда доступна в браузере с подсказкой для iPhone и встроенных браузеров</li>
     </ul>
     <button type="button" class="modal-close primary" id="wnClose">Понятно</button>
   </div>
 </div>
 
-<script src="core.js?v=5.5"></script>
-<script src="app.js?v=5.5"></script>
+<script src="core.js?v=5.6"></script>
+<script src="app.js?v=5.6"></script>
 </body>
 </html>

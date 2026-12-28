@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const APP_VER = '5.4';
+  const APP_VER = '5.6';
   const PALETTES = ['default', 'ocean', 'sage', 'contrast'];
 
   const now = new Date();
@@ -275,9 +275,9 @@
         const list = document.createElement('div');
         list.className = 'all-list';
         const order = [
+          { t: 'night', tag: 'Н' },
           { t: 'day', tag: 'Д' },
-          { t: 'eve', tag: 'В' },
-          { t: 'night', tag: 'Н' }
+          { t: 'eve', tag: 'В' }
         ];
         order.forEach(({ t, tag }) => {
           const found = [];
@@ -690,6 +690,17 @@
     $('mbModal').hidden = false;
   }
 
+  function isStandaloneMode() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function updateInstallButton() {
+    const btn = $('installBtn');
+    if (!btn) return;
+    btn.hidden = isStandaloneMode();
+  }
+
   function bindEvents() {
     $('themeBtn').addEventListener('click', () => {
       applyTheme(!document.body.classList.contains('dark'));
@@ -874,23 +885,38 @@
       if (e.target === $('wnModal')) $('wnClose').click();
     });
 
+    $('instClose').addEventListener('click', () => {
+      $('instModal').hidden = true;
+    });
+    $('instModal').addEventListener('click', (e) => {
+      if (e.target === $('instModal')) $('instModal').hidden = true;
+    });
+
+    updateInstallButton();
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      $('installBtn').hidden = false;
+      updateInstallButton();
     });
 
     $('installBtn').addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      $('installBtn').hidden = true;
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredPrompt = null;
+          $('installBtn').hidden = true;
+        }
+        return;
+      }
+      $('instModal').hidden = false;
     });
 
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
       $('installBtn').hidden = true;
+      $('instModal').hidden = true;
     });
   }
 
