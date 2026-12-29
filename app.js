@@ -1,8 +1,27 @@
 'use strict';
 
 (() => {
-  const APP_VER = '5.6';
-  const PALETTES = ['default', 'ocean', 'sage', 'contrast'];
+  const APP_VER = '6.2';
+  const PALETTES = ['default', 'ocean', 'sage', 'contrast', 'amber', 'neon', 'mono', 'custom'];
+
+  const DEFAULT_CUSTOM = {
+    bg: '#f4f6f8',
+    card: '#ffffff',
+    accent: '#2d6a58',
+    today: '#0ea5e9',
+    day: '#e6f5ee',
+    eve: '#ffedd5',
+    night: '#1e293b',
+    off: '#f1f5f9'
+  };
+
+  const CUSTOM_VARS = [
+    '--bg', '--card', '--text', '--muted', '--border',
+    '--accent', '--accent-bg', '--accent-text', '--accent-fg',
+    '--today-pill-bg', '--today-pill-text', '--sel-ring', '--sel-inner',
+    '--day-bg', '--day-text', '--eve-bg', '--eve-text',
+    '--night-bg', '--night-text', '--off-bg', '--off-text'
+  ];
 
   const now = new Date();
   const state = {
@@ -14,7 +33,8 @@
     rangeStart: null,
     activePanel: null,
     isAnimating: false,
-    palette: 'default'
+    palette: 'default',
+    customColors: { ...DEFAULT_CUSTOM }
   };
 
   let deferredPrompt = null;
@@ -26,11 +46,101 @@
     return { y: dt.getFullYear(), m: dt.getMonth() };
   }
 
-  function isSameDate(a, b) {
-    return a && b && a.y === b.y && a.m === b.m && a.d === b.d;
+  function hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (clean.length !== 6) return { r: 24, g: 32, b: 38 };
+    const num = parseInt(clean, 16);
+    if (isNaN(num)) return { r: 24, g: 32, b: 38 };
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function getLuminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  }
+
+  function contrastColor(hex) {
+    return getLuminance(hex) > 0.56 ? '#111827' : '#ffffff';
+  }
+
+  function mixHex(hex1, hex2, weight) {
+    const c1 = hexToRgb(hex1);
+    const c2 = hexToRgb(hex2);
+    const w = Math.max(0, Math.min(1, weight));
+    const r = Math.round(c1.r * (1 - w) + c2.r * w);
+    const g = Math.round(c1.g * (1 - w) + c2.g * w);
+    const b = Math.round(c1.b * (1 - w) + c2.b * w);
+    return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function loadCustomColors() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('sc_custom_colors_v1') || 'null');
+      if (raw && typeof raw === 'object') {
+        Object.keys(DEFAULT_CUSTOM).forEach((k) => {
+          if (typeof raw[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw[k])) {
+            state.customColors[k] = raw[k];
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  function saveCustomColors() {
+    try { localStorage.setItem('sc_custom_colors_v1', JSON.stringify(state.customColors)); } catch (e) {}
+  }
+
+  function clearCustomInlineVars() {
+    const style = document.body.style;
+    CUSTOM_VARS.forEach((v) => style.removeProperty(v));
+  }
+
+  function applyCustomVars() {
+    const c = state.customColors;
+    const s = document.body.style;
+    const isCardDark = getLuminance(c.card) < 0.45;
+    const isBgDark = getLuminance(c.bg) < 0.45;
+
+    s.setProperty('--bg', c.bg);
+    s.setProperty('--card', c.card);
+    s.setProperty('--text', isCardDark ? '#f8fafc' : '#182026');
+    s.setProperty('--muted', isCardDark ? '#94a3b8' : '#64748b');
+    s.setProperty('--border', mixHex(c.card, isCardDark ? '#ffffff' : '#000000', 0.14));
+
+    s.setProperty('--accent', c.accent);
+    s.setProperty('--accent-fg', contrastColor(c.accent));
+    s.setProperty('--accent-bg', mixHex(c.card, c.accent, 0.18));
+    s.setProperty('--accent-text', isCardDark ? mixHex(c.accent, '#ffffff', 0.55) : mixHex(c.accent, '#000000', 0.35));
+
+    s.setProperty('--today-pill-bg', c.today);
+    s.setProperty('--today-pill-text', contrastColor(c.today));
+    s.setProperty('--sel-ring', c.today);
+    s.setProperty('--sel-inner', isBgDark ? '#0f1419' : '#ffffff');
+
+    s.setProperty('--day-bg', c.day);
+    s.setProperty('--day-text', contrastColor(c.day));
+    s.setProperty('--eve-bg', c.eve);
+    s.setProperty('--eve-text', contrastColor(c.eve));
+    s.setProperty('--night-bg', c.night);
+    s.setProperty('--night-text', contrastColor(c.night));
+    s.setProperty('--off-bg', c.off);
+    s.setProperty('--off-text', contrastColor(c.off));
+
+    const dot = $('customDot');
+    if (dot) {
+      dot.style.setProperty('--c1', c.day);
+      dot.style.setProperty('--c2', c.eve);
+      dot.style.setProperty('--c3', c.night);
+    }
+
+    document.querySelectorAll('#customBox input[type="color"]').forEach((inp) => {
+      const ck = inp.dataset.ck;
+      if (ck && c[ck]) inp.value = c[ck];
+    });
   }
 
   function initTheme() {
+    loadCustomColors();
     let dark = false;
     let savedPal = 'default';
     try {
@@ -46,31 +156,56 @@
     applyTheme(dark);
   }
 
+  function syncSystemBarsColor() {
+    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() ||
+      (document.body.classList.contains('dark') ? '#0f1419' : '#f4f6f8');
+    const meta = $('metaTheme');
+    if (meta) meta.setAttribute('content', bg);
+    document.documentElement.style.backgroundColor = bg;
+  }
+
   function applyTheme(dark) {
     document.body.classList.toggle('dark', dark);
-    const meta = $('metaTheme');
-    if (meta) meta.setAttribute('content', dark ? '#0f1419' : '#f4f6f8');
     const btn = $('themeBtn');
     if (btn) btn.textContent = dark ? '☀' : '☾';
     try { localStorage.setItem('sc_theme', dark ? 'dark' : 'light'); } catch (e) {}
+    if (state.palette === 'custom') {
+      applyCustomVars();
+    }
+    syncSystemBarsColor();
   }
 
   function applyPalette(pal, persist = true) {
     const chosen = PALETTES.includes(pal) ? pal : 'default';
     state.palette = chosen;
-    if (chosen === 'default') {
-      document.body.removeAttribute('data-palette');
+
+    if (chosen === 'custom') {
+      document.body.setAttribute('data-palette', 'custom');
+      applyCustomVars();
     } else {
-      document.body.setAttribute('data-palette', chosen);
+      clearCustomInlineVars();
+      if (chosen === 'default') {
+        document.body.removeAttribute('data-palette');
+      } else {
+        document.body.setAttribute('data-palette', chosen);
+      }
     }
+
+    const customBox = $('customBox');
+    if (customBox) {
+      customBox.hidden = chosen !== 'custom';
+    }
+
     document.querySelectorAll('#palRow .pal-opt').forEach((btn) => {
       const active = btn.dataset.pal === chosen;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
+
     if (persist) {
       try { localStorage.setItem('sc_palette', chosen); } catch (e) {}
     }
+    syncSystemBarsColor();
   }
 
   function initCarousel() {
@@ -686,6 +821,9 @@
   function openMbModal(isFirstRun) {
     $('mbTitle').textContent = isFirstRun ? 'Добро пожаловать! Выберите вашу бригаду' : 'Выберите вашу бригаду';
     $('mbClose').hidden = Boolean(isFirstRun);
+    if (state.palette === 'custom') {
+      applyCustomVars();
+    }
     renderTabs();
     $('mbModal').hidden = false;
   }
@@ -751,6 +889,28 @@
       btn.addEventListener('click', () => {
         applyPalette(btn.dataset.pal, true);
       });
+    });
+
+    document.querySelectorAll('#customBox input[type="color"]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const ck = inp.dataset.ck;
+        if (!ck || !DEFAULT_CUSTOM[ck]) return;
+        state.customColors[ck] = inp.value;
+        saveCustomColors();
+        if (state.palette === 'custom') {
+          applyCustomVars();
+          syncSystemBarsColor();
+        }
+      });
+    });
+
+    $('customResetBtn').addEventListener('click', () => {
+      state.customColors = { ...DEFAULT_CUSTOM };
+      saveCustomColors();
+      if (state.palette === 'custom') {
+        applyCustomVars();
+        syncSystemBarsColor();
+      }
     });
 
     document.querySelectorAll('#bTabs .tab').forEach((btn) => {

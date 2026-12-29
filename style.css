@@ -12,6 +12,7 @@
   --accent: #2d6a58;
   --accent-bg: #e6f2ee;
   --accent-text: #1e4d3f;
+  --accent-fg: #ffffff;
 
   --sel-ring: #0ea5e9;
   --sel-inner: #ffffff;
@@ -46,6 +47,7 @@ body.dark {
   --accent: #3d8b74;
   --accent-bg: #1b3830;
   --accent-text: #6ee7b7;
+  --accent-fg: #ffffff;
 
   --sel-ring: #38bdf8;
   --sel-inner: #0f1419;
@@ -73,6 +75,7 @@ body.dark {
 
 /* Палитра 2: Океан */
 body[data-palette="ocean"] {
+  --bg: #f0f7ff;
   --accent: #0284c7;
   --accent-bg: #e0f2fe;
   --accent-text: #075985;
@@ -87,6 +90,7 @@ body[data-palette="ocean"] {
 }
 
 body.dark[data-palette="ocean"] {
+  --bg: #0b131e;
   --accent: #0ea5e9;
   --accent-bg: #122c44;
   --accent-text: #7dd3fc;
@@ -102,6 +106,7 @@ body.dark[data-palette="ocean"] {
 
 /* Палитра 3: Шалфей и Коралл */
 body[data-palette="sage"] {
+  --bg: #f2f6f4;
   --accent: #4d7c6f;
   --accent-bg: #e8f1ee;
   --accent-text: #2f5248;
@@ -116,6 +121,7 @@ body[data-palette="sage"] {
 }
 
 body.dark[data-palette="sage"] {
+  --bg: #101715;
   --accent: #5e9687;
   --accent-bg: #1b312b;
   --accent-text: #99f6e4;
@@ -131,6 +137,7 @@ body.dark[data-palette="sage"] {
 
 /* Палитра 4: Контрастная классика */
 body[data-palette="contrast"] {
+  --bg: #f1f5f9;
   --accent: #059669;
   --accent-bg: #d1fae5;
   --accent-text: #065f46;
@@ -145,6 +152,7 @@ body[data-palette="contrast"] {
 }
 
 body.dark[data-palette="contrast"] {
+  --bg: #090d14;
   --accent: #10b981;
   --accent-bg: #0f382b;
   --accent-text: #6ee7b7;
@@ -153,9 +161,167 @@ body.dark[data-palette="contrast"] {
   --day-text: #6ee7b7;
   --eve-bg: #431d0b;
   --eve-text: #fdba74;
-  --night-bg: #090d14;
+  --night-bg: #05080d;
   --night-text: #f9fafb;
   --swap-ring: #34d399;
+}
+
+/* Палитра 5: Янтарь (тёплая, без синего спектра) */
+body[data-palette="amber"] {
+  --bg: #fbf7f0;
+  --card: #fffdf9;
+  --text: #2c1810;
+  --muted: #7c5c48;
+  --border: #eadbc8;
+  --accent: #b45309;
+  --accent-bg: #fef3c7;
+  --accent-text: #78350f;
+  --today-pill-bg: #b45309;
+  --sel-ring: #d97706;
+  --range-bg: rgba(217, 119, 6, 0.14);
+  --range-border: #b45309;
+  --day-bg: #fef3c7;
+  --day-text: #78350f;
+  --eve-bg: #ffedd5;
+  --eve-text: #9a3412;
+  --night-bg: #3b1318;
+  --night-text: #fde68a;
+  --off-bg: #f5ede2;
+  --off-text: #7c5c48;
+  --vac-bg: #fde68a;
+  --vac-text: #713f12;
+  --sick-bg: #fee2e2;
+  --sick-text: #991b1b;
+  --swap-ring: #d97706;
+}
+
+body.dark[data-palette="amber"] {
+  --bg: #160e0a;
+  --card: #21150f;
+  --text: #f5ebe0;
+  --muted: #b08d74;
+  --border: #3a261c;
+  --accent: #d97706;
+  --accent-bg: #3a2210;
+  --accent-text: #fcd34d;
+  --today-pill-bg: #d97706;
+  --sel-ring: #f59e0b;
+  --sel-inner: #160e0a;
+  --range-bg: rgba(245, 158, 11, 0.18);
+  --range-border: #f59e0b;
+  --day-bg: #3a2610;
+  --day-text: #fcd34d;
+  --eve-bg: #471d0e;
+  --eve-text: #fdba74;
+  --night-bg: #270b0f;
+  --night-text: #fde68a;
+  --off-bg: #2a1c15;
+  --off-text: #a88770;
+  --vac-bg: #3d2c12;
+  --vac-text: #fde047;
+  --sick-bg: #451414;
+  --sick-text: #fca5a5;
+  --swap-ring: #f59e0b;
+}
+
+/* Палитра 6: Неон */
+body[data-palette="neon"] {
+  --bg: #eef2ff;
+  --accent: #4f46e5;
+  --accent-bg: #e0e7ff;
+  --accent-text: #3730a3;
+  --today-pill-bg: #ff2a6d;
+  --sel-ring: #ff2a6d;
+  --day-bg: #ccfbf1;
+  --day-text: #0f766e;
+  --eve-bg: #ffe4e6;
+  --eve-text: #be123c;
+  --night-bg: #1e1b4b;
+  --night-text: #e0e7ff;
+  --swap-ring: #ff2a6d;
+}
+
+body.dark[data-palette="neon"] {
+  --bg: #0b0d17;
+  --card: #131728;
+  --border: #252c4a;
+  --accent: #6366f1;
+  --accent-bg: #1e1b4b;
+  --accent-text: #a5b4fc;
+  --today-pill-bg: #ff477e;
+  --today-pill-text: #ffffff;
+  --sel-ring: #ff477e;
+  --sel-inner: #0b0d17;
+  --day-bg: #0a332d;
+  --day-text: #5efce8;
+  --eve-bg: #3d1226;
+  --eve-text: #ff7aa2;
+  --night-bg: #110c42;
+  --night-text: #c7d2fe;
+  --off-bg: #1a2036;
+  --off-text: #94a3b8;
+  --swap-ring: #ff477e;
+}
+
+/* Палитра 7: Монохром */
+body[data-palette="mono"] {
+  --bg: #f4f4f5;
+  --card: #ffffff;
+  --text: #18181b;
+  --muted: #52525b;
+  --border: #d4d4d8;
+  --accent: #27272a;
+  --accent-bg: #e4e4e7;
+  --accent-text: #18181b;
+  --accent-fg: #ffffff;
+  --today-pill-bg: #18181b;
+  --sel-ring: #18181b;
+  --range-bg: rgba(39, 39, 42, 0.1);
+  --range-border: #3f3f46;
+  --day-bg: #e4e4e7;
+  --day-text: #18181b;
+  --eve-bg: #a1a1aa;
+  --eve-text: #09090b;
+  --night-bg: #18181b;
+  --night-text: #fafafa;
+  --off-bg: #f4f4f5;
+  --off-text: #71717a;
+  --vac-bg: #d4d4d8;
+  --vac-text: #18181b;
+  --sick-bg: #e4e4e7;
+  --sick-text: #991b1b;
+  --swap-ring: #3f3f46;
+}
+
+body.dark[data-palette="mono"] {
+  --bg: #0c0c0e;
+  --card: #16161a;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --border: #2c2c32;
+  --accent: #e4e4e7;
+  --accent-bg: #27272a;
+  --accent-text: #fafafa;
+  --accent-fg: #09090b;
+  --today-pill-bg: #f4f4f5;
+  --today-pill-text: #09090b;
+  --sel-ring: #fafafa;
+  --sel-inner: #0c0c0e;
+  --range-bg: rgba(244, 244, 245, 0.14);
+  --range-border: #d4d4d8;
+  --day-bg: #323238;
+  --day-text: #fafafa;
+  --eve-bg: #222226;
+  --eve-text: #d4d4d8;
+  --night-bg: #050507;
+  --night-text: #e4e4e7;
+  --off-bg: #18181c;
+  --off-text: #71717a;
+  --vac-bg: #2c2c32;
+  --vac-text: #e4e4e7;
+  --sick-bg: #2e1717;
+  --sick-text: #fca5a5;
+  --swap-ring: #d4d4d8;
 }
 
 [hidden] {
@@ -260,7 +426,7 @@ html, body {
 
 .tab.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
 }
 
 .card {
@@ -762,7 +928,7 @@ html, body {
 
 .act-btn.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }
 
@@ -846,7 +1012,7 @@ html, body {
 
 .chip-btn.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }
 
@@ -874,7 +1040,7 @@ html, body {
 
 .mini-btn.primary {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
 }
 
 .mini-btn.danger {
@@ -886,6 +1052,12 @@ html, body {
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--border);
+}
+
+.full-w {
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 12px;
 }
 
 .note-row {
@@ -969,13 +1141,18 @@ html, body {
 
 .modal {
   width: 100%;
-  max-width: 370px;
+  max-width: 380px;
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.modal.modal-scroll {
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal h3 {
@@ -1019,7 +1196,7 @@ html, body {
 
 .ym-btn.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }
 
@@ -1035,7 +1212,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   border-radius: 12px;
-  padding: 12px 8px;
+  padding: 11px 8px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -1043,11 +1220,11 @@ html, body {
 
 .mb-opt.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }
 
-/* Выбор цветовых палитр */
+/* Выбор цветовых палитр (8 тем: 4x2) */
 .pal-sec {
   margin-bottom: 14px;
   padding-top: 12px;
@@ -1088,8 +1265,8 @@ html, body {
 }
 
 .pal-dot {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: block;
   background: conic-gradient(
@@ -1107,6 +1284,63 @@ html, body {
   line-height: 1.1;
   text-align: center;
   white-space: nowrap;
+}
+
+/* Конструктор своей темы */
+.custom-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.custom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.c-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.c-pick span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c-pick input[type="color"] {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.c-pick input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.c-pick input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 5px;
 }
 
 .wn-list {
@@ -1135,6 +1369,6 @@ html, body {
 
 .modal-close.primary {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--accent);
 }

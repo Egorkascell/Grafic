@@ -1,10 +1,11 @@
-const CACHE_NAME = 'grafic-5b-v5.6';
+const CACHE_NAME = 'grafic-5b-v6.2';
+const NETWORK_TIMEOUT_MS = 2500;
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=5.6',
-  './core.js?v=5.6',
-  './app.js?v=5.6',
+  './style.css?v=6.2',
+  './core.js?v=6.2',
+  './app.js?v=6.2',
   './manifest.json',
   './icon.svg'
 ];
@@ -30,31 +31,50 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal })
+    .finally(() => clearTimeout(timerId));
+}
+
+function updateCacheInBackground(request, cacheKey) {
+  return fetchWithTimeout(request, NETWORK_TIMEOUT_MS)
+    .then((response) => {
+      if (response && response.status === 200 && response.type === 'basic') {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
+      }
+      return response;
+    })
+    .catch(() => null);
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('./index.html'))
+      caches.match('./index.html').then((cached) => {
+        const bgFetch = updateCacheInBackground(event.request, './index.html');
+        if (cached) {
+          event.waitUntil(bgFetch);
+          return cached;
+        }
+        return bgFetch.then((res) => res || caches.match('./index.html'));
+      })
     );
     return;
   }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      });
+      const bgFetch = updateCacheInBackground(event.request, event.request);
+      if (cached) {
+        event.waitUntil(bgFetch);
+        return cached;
+      }
+      return bgFetch.then((res) => res || Response.error());
     })
   );
 });
